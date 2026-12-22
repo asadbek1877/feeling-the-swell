@@ -18,7 +18,7 @@ Papkada mavjud kod yo'q, stack noldan tanlandi.
 | GSAP | ❌ | Kamera uchun spring, cutscene uchun kichik timeline yetarli |
 | Vitest + Playwright | ✅ | Unit va brauzer testlari |
 
-Aniq versiyalar M0 da rasmiy hujjatlar bilan tekshirilib, lockfile'da qotiriladi.
+O'rnatilgan versiyalar `package-lock.json` da qotirilgan (three 0.188, vite 8, typescript 6).
 
 ## 2. Asosiy g'oya: bitta to'lqin funksiyasi
 
@@ -37,6 +37,8 @@ surface(s, x, t) -> { position, normal, velocity }
 - `b(x, t)` cho'qqi bo'ylab siljiydi — to'lqin chapga yoki o'ngga "yoyiladi".
 - Bir vaqtda 3–4 ta asosiy to'lqin; orasida Gerstner mayda to'lqinlar.
 - Fizika lab ostidagi yuzani `s` orqali kuzatadi, noaniqlik bo'lmaydi.
+
+**Amalga oshirilishi (M1).** Yuza *tinch holat koordinatasi* `(x, q)` orqali beriladi: bu suvning moddiy nuqtasi. Dunyoda yuza ustma-ust tushishi mumkin (barrel), lekin `(x, q)` da har doim bir qiymatli. Profil — `src/ocean/profile.ts` dagi 9 ta kalit shakldan yig'ilgan bikubik B-spline to'ri; CPU uni massivdan, GPU float teksturadan o'qiydi. `src/ocean/waveField.ts` va `shaders/surface.glsl` doim birga o'zgartiriladi. Sahna kameraning X koordinatasiga nisbatan chiziladi (floating origin), shu sababli uzoq masofada aniqlik yo'qolmaydi.
 
 ## 3. Modullar
 

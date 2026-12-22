@@ -18,6 +18,23 @@ Tartib qoidasi: **eng xavfli narsa birinchi.** Har milestone: Git checkpoint →
 
 **M3 oxiri — birinchi haqiqiy qaror nuqtasi:** o'yin kulrang grafikada ham zavqli bo'lishi shart. Zavqli bo'lmasa, vizualga o'tmasdan boshqaruv qayta sozlanadi.
 
+## Holat
+
+**M0 — bajarildi (2026-12-22).** Vite, TypeScript, Three.js; 120 Hz loop; klaviatura, sichqoncha va gamepad input; debug panel; unit va brauzer testlari.
+
+**M1 — bajarildi, ko'rigingizni kutmoqda (2026-12-22).** Taqqoslash: [`reference/compare_m1.jpg`](reference/compare_m1.jpg)
+
+| Mezon | Talab | Natija |
+|---|---|---|
+| CPU/GPU parity | < 2 cm | eng ko'pi 0.45 cm, 16 000 nuqta |
+| Profil o'zini kesmaydi | barcha fazalar | test bilan tasdiqlangan |
+| RTX 3060, High, 1080p | ≤ 16.6 ms | mediana 1.3 ms, p99 1.8 ms |
+| Intel UHD, Low, 1080p oyna | ≤ 33 ms | mediana 5.9 ms, p99 7.1 ms |
+
+Vaqtlar faqat okean, osmon va vaqtinchalik sörfer uchun; M4 da sepki, orol va post-processing qo'shilgach qayta o'lchanadi (`node tools/bench.mjs`).
+
+M4 ga qoldirilgan farqlar: sepki va tuman, labning yirtiq ko'pikli cheti, hajmli bulutlar, tog'lar, motion blur, iliqroq rang.
+
 ## Birinchi uch bosqich tafsiloti
 
 ### M0
