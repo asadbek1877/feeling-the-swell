@@ -13,7 +13,7 @@
 | Sörfer (rigged, original dizayn) | YARATISH / CC0 baza | 20–30k, 2K tekstura | P1 |
 | Taxta, 6 rang/shakl varianti | KOD / YARATISH | 2k | P1 |
 | Yashil qirrali tog'lar | KOD (heightmap + eroziya) | LOD 200k → 10k | P1 |
-| Past tepalik, 3 uzoq orolcha | KOD | 5–20k | P1 |
+| Past tepalik, 3 uzoq orolcha | KOD (orolchalar tayyor, M4) | 5–20k | P1 |
 | Palma, daraxt, buta (instanced) | CC0 / YARATISH | 0.2–2k + billboard | P1 |
 | Rif va qoyalar | KOD / CC0 | 5k | P1 |
 | 3 NPC portreti (2D) | YARATISH | 1024 px | P1 |
@@ -25,9 +25,9 @@
 |---|---|---|---|
 | Suv normal xaritalari (2) | KOD | 1K | P0 |
 | Ko'pik (to'r va zich) | KOD / CC0 | 1K | P0 |
-| Sepki atlas (8–16 kadr) | KOD | 2K | P1 |
+| Sepki atlas (8–16 kadr) | KOD: atlas kerak bo'lmadi, shovqin teksturasi ishlatildi (M4) | — | — |
 | Bulut qatlamlari | KOD (oldindan render) | 4K × 2 | P1 |
-| Tog' materiali: o't, tosh, tuproq | CC0 | 1–2K | P1 |
+| Tog' materiali: o't, tosh, tuproq | KOD: shaderda (M4) | — | — |
 | Linza tomchilari | KOD | 1K | P1 |
 | Color grading LUT, har spot uchun | KOD | 32³ | P1 |
 

@@ -82,12 +82,12 @@ Holatlar: `Ride → Launch → Air ⇄ Trick → Land → Ride`, hamda `Wipeout 
 | Element | Usul |
 |---|---|
 | Suv | Kamera atrofida zich, uzoqda siyrak mesh; Fresnel + osmon aksi, qalinlikka bog'liq yashil yorug'lik, sinish fazasidan ko'pik |
-| Iz va ko'pik | Sörfer atrofida harakatlanuvchi ko'pik teksturasi (ping-pong), vaqt bilan so'nadi |
-| Sepki | Instanced yumshoq zarrachalar, pool, depth fade |
-| Osmon | Atmosfera gradienti + oldindan tayyorlangan bulut qatlamlari |
-| Orol | Heightmap mesh, LOD, instanced o'simlik, masofaviy tuman |
-| Soyalar | Sörfer uchun bitta yaqin shadow map; tog' uchun baked |
-| Post | HDR → bloom → motion blur (velocity) → linza tomchilari → color grade → AA |
+| Iz va ko'pik | `surfer/wake.ts`: tinch koordinatalardagi lenta, to'lqin bilan ko'tariladi va cho'ziladi |
+| Sepki | `surfer/spray.ts` (CPU, 3000 tagacha) va `vfx/mist.ts` (to'liq GPU: cho'qqi tumani, lab zarbasi, oq suv); umumiy ko'rinish `vfx/sprite.ts` |
+| Osmon | Atmosfera gradienti + `tools/bake/clouds.mjs` ray marching bilan hisoblagan 360° bulut panoramasi (quyosh nuri, osmon nuri, shaffoflik alohida) |
+| Orol | `world/coast.ts`: `tools/bake/coast.mjs` eroziya bilan hisoblagan heightmap, X bo'ylab cheksiz takrorlanadi, masofaviy tuman; UE5 uchun ham shu heightmap yaraydi |
+| Soyalar | Sörfer: suv shaderida ikki kapsula (tana, taxta); to'lqin soyasi `ocean/sunlight.ts`; tog': yuklashda heightmap bo'yicha |
+| Post | `post/post.ts`: HDR + MSAA → bloom → motion blur (depth va oldingi kamera) → linza tomchilari → color grade. HDR alfasi 0 = sörfer, u blur qilinmaydi |
 
 ## 7. Byudjet (1080p, High, 16.6 ms)
 

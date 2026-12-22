@@ -15,11 +15,15 @@ import { AutoQuality } from './quality/auto';
 import { Score } from './game/score';
 import { Bot } from './surfer/bot';
 import { defaultSurfer } from './surfer/config';
-import { SurferController, type RideInput } from './surfer/controller';
+import { SurferController, type RideInput, type SurferPose } from './surfer/controller';
 import { RiderMesh } from './surfer/riderMesh';
 import { Spray } from './surfer/spray';
 import { Hud } from './ui/hud';
 import { Wake } from './surfer/wake';
+import { Post } from './post/post';
+import { sunAt } from './ocean/sunlight';
+import { Mist } from './vfx/mist';
+import { Coast, createCoastUniforms } from './world/coast';
 import { createSky, createSkyUniforms } from './world/sky';
 
 // URL options keep screenshots and tests repeatable: ?t=60&cam=barrel&paused=1&ui=0&q=high&bot=1
@@ -36,9 +40,7 @@ const state: DebugState = {
   autoQuality: !isQuality(startQuality),
 };
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 document.body.append(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -46,13 +48,34 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 12000);
 const field = new WaveField(defaultOcean());
 const noise = createNoiseTexture();
 const skyUniforms = createSkyUniforms();
-const ocean = new OceanMesh(field, skyUniforms, noise, PRESETS[state.quality].oceanDensity);
-const figure = new RiderMesh();
-const spray = new Spray();
-const wake = new Wake(noise);
-const sun = new THREE.DirectionalLight(skyUniforms.uSunColor.value, 2.6);
-sun.position.copy(skyUniforms.uSunDir.value);
-scene.add(createSky(skyUniforms, noise), ocean.mesh, wake.mesh, figure.group, spray.points, sun, new THREE.HemisphereLight(0xcfe4ff, 0x3a7c86, 2.2));
+const coastUniforms = createCoastUniforms();
+const ocean = new OceanMesh(field, skyUniforms, coastUniforms, noise, PRESETS[state.quality].oceanDensity);
+const figure = new RiderMesh(skyUniforms);
+const spray = new Spray(skyUniforms, noise);
+const wake = new Wake(noise, skyUniforms);
+const mist = new Mist(ocean, skyUniforms, noise);
+mist.setShare(PRESETS[state.quality].particles);
+const coast = new Coast(skyUniforms, coastUniforms, noise, skyUniforms.uSunDir.value);
+coast.setDetail(PRESETS[state.quality].coastDetail);
+const post = new Post(renderer, noise, PRESETS[state.quality]);
+const clouds = new THREE.Texture();
+clouds.generateMipmaps = false;
+clouds.minFilter = THREE.LinearFilter;
+clouds.wrapS = THREE.RepeatWrapping;
+/** Baked scenery. The game is playable while it is still loading. */
+const scenery = Promise.all([
+  coast.load('/world/coast.bin'),
+  new THREE.ImageLoader().loadAsync('/world/clouds.webp').then((image) => {
+    clouds.image = image;
+    clouds.needsUpdate = true;
+  }),
+]).then(() => true, (error: unknown) => {
+  console.error('Scenery failed to load', error);
+  return false;
+});
+let sceneryReady = false;
+void scenery.then((ok) => (sceneryReady = ok));
+scene.add(createSky(skyUniforms, clouds), coast.mesh, ocean.mesh, wake.mesh, figure.group, mist.mesh, spray.mesh);
 
 let simTime = Number(query.get('t') ?? 60);
 const surfer = new SurferController(field, defaultSurfer(), simTime);
@@ -79,6 +102,7 @@ function simulate(dt: number): void {
     spray.onEvent(e, surfer);
     if (e.type === 'spawn') {
       chase.reset();
+      post.cut();
       wake.clear();
     }
     const result = score.onEvent(e);
@@ -86,6 +110,8 @@ function simulate(dt: number): void {
     audio.onEvent(e);
     if (result) hud.showTrick(result);
     if (e.type === 'wipeout') hud.showFall();
+    if (e.type === 'wipeout') post.splash(1);
+    if (e.type === 'land') post.splash(e.quality === 'sketchy' ? 0.75 : 0.5);
     if (e.type === 'launch') hud.learned('launch');
     if (e.type === 'land' && (e.spin || e.flip)) hud.learned('trick');
   }
@@ -120,6 +146,7 @@ function resize(): void {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5) * PRESETS[state.quality].renderScale);
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
+  post.resize();
 }
 addEventListener('resize', resize);
 resize();
@@ -131,10 +158,13 @@ const setCamera = (mode: CameraMode) => {
 const setQuality = (name: QualityName) => {
   state.quality = name;
   ocean.setDensity(PRESETS[name].oceanDensity);
+  coast.setDetail(PRESETS[name].coastDetail);
+  post.setOptions(PRESETS[name]);
+  mist.setShare(PRESETS[name].particles);
   resize();
 };
 
-const panel = createDebugPanel(state, loop, field.config, surfer.config, audio.volumes, {
+const panel = createDebugPanel(state, loop, field.config, surfer.config, audio.volumes, post, {
   onCamera: setCamera,
   onQuality: (name) => {
     state.autoQuality = false;
@@ -147,6 +177,19 @@ panel.hide();
 addEventListener('keydown', (e) => {
   if (e.code === 'F1') e.preventDefault();
 });
+
+let sunlight = 1;
+/** Puts everything that is drawn in its place for time `t`. */
+function drawWorld(rider: SurferPose, t: number, originX: number, seconds: number): void {
+  const target = sunAt(field, rider.position, t, skyUniforms.uSunDir.value);
+  sunlight += (target - sunlight) * Math.min(1, seconds * 8);
+  ocean.update(t, originX, camera.position);
+  mist.update(field.config.peelSpeed, field.config.waveHeight, field.config.peakSpacing);
+  coast.update(originX, camera.position);
+  figure.update(surfer, rider, originX, sunlight, camera.position, ocean.casters);
+  wake.update(field, t, originX, sunlight);
+  spray.update(originX, sunlight);
+}
 
 let previous = performance.now();
 function frame(now: number): void {
@@ -184,15 +227,12 @@ function frame(now: number): void {
   camera.rotateZ(roll);
   camera.fov = pose.fov;
   camera.updateProjectionMatrix();
-  ocean.update(t, originX, camera.position);
-  figure.update(surfer, rider, originX);
-  wake.update(field, t, originX);
-  spray.update(originX, renderer.domElement.height);
+  drawWorld(rider, t, originX, seconds);
   hud.update(surfer, score, seconds, surfer.side < 0);
   audio.update(surfer, loop.paused);
 
   timer.begin();
-  renderer.render(scene, camera);
+  post.render(scene, camera, originX, loop.paused ? 0 : elapsed / 1000);
   timer.end();
   stats.gpuMs = timer.ms;
   stats.push(elapsed, `${(renderer.info.render.triangles / 1000).toFixed(0)}k tri`);
@@ -208,13 +248,15 @@ requestAnimationFrame(frame);
 
 declare global {
   interface Window {
-    __game: { frames(): number; time(): number; stats(): ReturnType<Stats['summary']>; benchmark(frames: number): number[]; rider(): { x: number; q: number; speed: number; lean: number; recovers: number; xi: number; d: number; mode: string; y: number }; score(): number; quality(): string; audio: AudioEngine; gpu: string };
+    __game: { frames(): number; ready(): boolean; time(): number; stats(): ReturnType<Stats['summary']>; benchmark(frames: number): number[]; rider(): { x: number; q: number; speed: number; lean: number; recovers: number; xi: number; d: number; mode: string; y: number }; score(): number; quality(): string; audio: AudioEngine; gpu: string };
   }
 }
 const gl = renderer.getContext();
 const info = gl.getExtension('WEBGL_debug_renderer_info');
 window.__game = {
   frames: () => frames,
+  /** Baked scenery has loaded and is on screen. */
+  ready: () => sceneryReady,
   time: () => simTime,
   stats: () => stats.summary(),
   rider: () => ({
@@ -236,14 +278,11 @@ window.__game = {
     const pixel = new Uint8Array(4);
     return Array.from({ length: count }, () => {
       const start = performance.now();
-      ocean.update(simTime, lastPose.position.x, camera.position);
       simulate(1 / 60);
       const rider = surfer.interpolated(1);
       chase.update(rider, surfer.side, field, simTime, 1 / 60);
-      figure.update(surfer, rider, lastPose.position.x);
-      spray.update(lastPose.position.x, renderer.domElement.height);
-      wake.update(field, simTime, lastPose.position.x);
-      renderer.render(scene, camera);
+      drawWorld(rider, simTime, lastPose.position.x, 1 / 60);
+      post.render(scene, camera, lastPose.position.x, 1 / 60);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
       return performance.now() - start;
     });

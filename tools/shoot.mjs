@@ -7,11 +7,17 @@ const browser = await chromium.launch({
   channel: 'chrome',
   args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--force_high_performance_gpu'],
 });
+const said = new Set(); // every message once
 await Promise.all(
   shots.map(async (shot) => {
     const [name, query = ''] = shot.split(/=(.*)/s);
     const page = await browser.newPage({ viewport: { width: 1600, height: 893 } });
-    page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(name, m.text().slice(0, 900)));
+    page.on('console', (m) => {
+      const text = m.text().slice(0, 900);
+      if (!['error', 'warning'].includes(m.type()) || said.has(text)) return;
+      said.add(text);
+      console.log(name, text);
+    });
     if (name === 'profiles') {
       await page.goto('http://localhost:5173/parity.html');
       await page.evaluate(async () => {
@@ -31,9 +37,10 @@ await Promise.all(
       });
     } else {
       await page.goto(`http://localhost:5173/?ui=0&paused=1&${query}`);
-      await page.waitForFunction(() => window.__game?.frames() > 4, null, { timeout: 30000 });
+      await page.waitForFunction(() => window.__game?.frames() > 4 && window.__game.ready(), null, { timeout: 30000 });
       if (shots[0] === shot) console.log(await page.evaluate(() => window.__game.gpu));
     }
+    await page.waitForTimeout(300);
     await page.screenshot({ path: `${outDir}/${name}.png` });
   }),
 );

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { COAST_Z, type CoastUniforms } from '../world/coast';
 import type { SkyUniforms } from '../world/sky';
 import { SKY_GLSL } from '../world/sky';
 import fragment from './shaders/water.frag.glsl?raw';
@@ -41,6 +42,7 @@ export class OceanMesh {
   constructor(
     private readonly field: WaveField,
     sky: SkyUniforms,
+    coast: CoastUniforms,
     noise: THREE.Texture,
     density = 1,
   ) {
@@ -49,17 +51,19 @@ export class OceanMesh {
       uniforms: {
         ...this.uniforms,
         ...sky,
+        ...coast,
         uNoise: { value: noise },
         uTime: { value: 0 },
         uEye: { value: new THREE.Vector3() },
         uUvOrigin: { value: new THREE.Vector2() },
+        uCaster: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -1e4, 0)) },
         uSpread: { value: 13.5 },
         uSpreadPower: { value: 6.4 },
         uSpacing: { value: field.config.waveSpacing },
         uTrailRate: { value: 1 },
       },
       vertexShader: SURFACE_DEFINES + surface + vertex,
-      fragmentShader: SKY_GLSL + fragment,
+      fragmentShader: `#define COAST_Z ${COAST_Z.toFixed(1)}\n` + SKY_GLSL + fragment,
     });
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
     this.mesh.frustumCulled = false; // positions exist only on the GPU
@@ -112,6 +116,11 @@ export class OceanMesh {
     geometry.setIndex(new THREE.BufferAttribute(index, 1));
     this.mesh.geometry.dispose();
     this.mesh.geometry = geometry;
+  }
+
+  /** Ends of the board and of the body, for their shadow on the water. */
+  get casters(): THREE.Vector3[] {
+    return this.mesh.material.uniforms.uCaster.value as THREE.Vector3[];
   }
 
   /** `originX` is the world X that the render scene treats as zero. */

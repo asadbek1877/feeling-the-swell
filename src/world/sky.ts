@@ -17,9 +17,10 @@ export function createSkyUniforms(): SkyUniforms {
   };
 }
 
-export function createSky(sky: SkyUniforms, noise: THREE.Texture): THREE.Mesh {
+/** Panorama made by tools/bake/clouds.mjs: sun light, sky light and opacity panels. */
+export function createSky(sky: SkyUniforms, clouds: THREE.Texture): THREE.Mesh {
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...sky, uNoise: { value: noise } },
+    uniforms: { ...sky, uClouds: { value: clouds } },
     side: THREE.BackSide,
     depthWrite: false,
     vertexShader: /* glsl */ `
@@ -31,24 +32,27 @@ export function createSky(sky: SkyUniforms, noise: THREE.Texture): THREE.Mesh {
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vDir;
-      uniform sampler2D uNoise;
+      uniform sampler2D uClouds;
       ${SKY_GLSL}
-      float cover(vec2 uv) {
-        return texture2D(uNoise, uv * 0.11).b * 0.62 + texture2D(uNoise, uv * 0.41 + 0.3).b * 0.28 + texture2D(uNoise, uv * 1.3).b * 0.1;
-      }
       void main() {
         vec3 dir = normalize(vDir);
         vec3 c = skyColor(dir);
-        // Simple flat cloud layer; volumetric-looking clouds come in M4.
-        if (dir.y > 0.015) {
-          vec2 uv = dir.xz / (dir.y + 0.12);
-          float a = cover(uv);
-          float lit = clamp((a - cover(uv + uSunDir.xz * 0.12)) * 5.0 + 0.62, 0.0, 1.0);
-          float mask = smoothstep(0.53, 0.62, a) * smoothstep(0.015, 0.09, dir.y);
-          c = mix(c, mix(vec3(0.42, 0.5, 0.62), vec3(1.5, 1.38, 1.22), lit), mask * 0.92);
-        }
         float s = max(dot(dir, uSunDir), 0.0);
-        c += uSunColor * (smoothstep(0.99985, 0.99995, s) * 20.0 + 0.9 * pow(s, 700.0));
+        float open = 1.0;
+        float up = asin(clamp(dir.y, 0.0, 1.0)) / radians(58.0);
+        if (dir.y > 0.0 && up < 0.995) {
+          // Gradients are taken by hand: atan jumps at the seam behind the camera.
+          vec2 uv = vec2(atan(dir.x, dir.z) / 6.2831853, max(up, 0.0015));
+          float lit = textureLod(uClouds, vec2(uv.x, (uv.y + 2.0) / 3.0), 0.0).r * 1.8;
+          float sky = textureLod(uClouds, vec2(uv.x, (uv.y + 1.0) / 3.0), 0.0).r;
+          float a = textureLod(uClouds, vec2(uv.x, uv.y / 3.0), 0.0).r * smoothstep(0.995, 0.9, up);
+          vec3 cloud = uSunColor * lit * 1.25 + vec3(0.3, 0.42, 0.62) * sky * 0.75;
+          // Distant clouds sink into the haze of the horizon.
+          cloud = mix(cloud, c * 1.05, 0.55 * smoothstep(0.12, 0.0, dir.y));
+          c = mix(c, cloud, a);
+          open = 1.0 - a;
+        }
+        c += uSunColor * (smoothstep(0.99985, 0.99995, s) * 40.0 + 1.4 * pow(s, 700.0)) * open;
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

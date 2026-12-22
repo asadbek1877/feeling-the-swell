@@ -58,6 +58,16 @@ test('music and effects play, never clip, and M mutes them', async ({ page }) =>
   expect((await listen(300)).rms).toBeLessThan(0.002);
 });
 
+test('scenery loads and every preset renders without errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && errors.push(m.text().slice(0, 400)));
+  for (const q of ['low', 'medium', 'high', 'ultra']) {
+    await page.goto(`/?ui=0&t=60&bot=1&q=${q}`);
+    await page.waitForFunction(() => window.__game?.ready() && window.__game.frames() > 15);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('game starts, runs and logs no errors', async ({ page }) => {
   const problems: string[] = [];
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(m.text()));

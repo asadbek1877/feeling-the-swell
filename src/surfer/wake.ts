@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { WaveField, WaveState } from '../ocean/waveField';
+import type { SkyUniforms } from '../world/sky';
 import type { SurferController } from './controller';
 
 const POINTS = 150;
@@ -21,7 +22,7 @@ export class Wake {
   /** Seconds of foam since the ride began; lets a new trail fade in. */
   private started = 0;
 
-  constructor(noise: THREE.Texture) {
+  constructor(noise: THREE.Texture, sky: SkyUniforms) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(POINTS * 2 * 3), 3));
     g.setAttribute('aInfo', new THREE.BufferAttribute(new Float32Array(POINTS * 2 * 4), 4));
@@ -32,7 +33,7 @@ export class Wake {
     }
     g.setIndex(index);
     const material = new THREE.ShaderMaterial({
-      uniforms: { uNoise: { value: noise } },
+      uniforms: { uNoise: { value: noise }, uSunColor: sky.uSunColor, uSunShare: { value: 1 } },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -43,13 +44,18 @@ export class Wake {
       fragmentShader: /* glsl */ `
         varying vec4 vInfo;
         uniform sampler2D uNoise;
+        uniform vec3 uSunColor;
+        uniform float uSunShare;
         void main() {
           float age = vInfo.y;
-          float n = texture2D(uNoise, vec2(vInfo.x * 0.12, vInfo.w * 0.05)).b * 0.6 + texture2D(uNoise, vec2(vInfo.x * 0.2, vInfo.w * 0.12)).a * 0.4;
-          float rails = mix(1.0, smoothstep(0.1, 0.75, abs(vInfo.x)), smoothstep(0.0, 0.2, age));
-          float a = smoothstep(0.25 + age * 0.45, 0.6 + age * 0.4, n + 0.25 * rails) * rails;
-          a *= smoothstep(1.0, 0.8, abs(vInfo.x)) * (1.0 - age) * vInfo.z;
-          gl_FragColor = vec4(vec3(0.93, 0.97, 1.0), a);
+          float n = texture2D(uNoise, vec2(vInfo.x * 0.1, vInfo.w * 0.045)).b * 0.45 + texture2D(uNoise, vec2(vInfo.x * 0.16, vInfo.w * 0.1)).a * 0.25
+            + texture2D(uNoise, vec2(vInfo.x * 0.33, vInfo.w * 0.21)).b * 0.3;
+          float edge = abs(vInfo.x) + 0.55 * (texture2D(uNoise, vec2(vInfo.x * 0.05, vInfo.w * 0.13)).b - 0.4);
+          float rails = mix(1.0, smoothstep(0.05, 0.7, edge), smoothstep(0.0, 0.15, age));
+          float a = smoothstep(0.24 + age * 0.4, 0.56 + age * 0.4, n + 0.22 * rails) * rails;
+          a *= smoothstep(1.0, 0.72, edge) * smoothstep(1.0, 0.85, abs(vInfo.x)) * (1.0 - age) * vInfo.z;
+          vec3 light = uSunColor * (0.3 + 0.75 * uSunShare) + vec3(0.12, 0.18, 0.26);
+          gl_FragColor = vec4(light * (0.62 + 0.55 * n), a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -80,7 +86,8 @@ export class Wake {
       surfer.mode === 'ride' ? Math.min(1, this.started) * Math.min(1, surfer.speed / 16) * (0.65 + 0.35 * Math.abs(surfer.pose.lean)) : 0;
   }
 
-  update(field: WaveField, t: number, originX: number): void {
+  update(field: WaveField, t: number, originX: number, sun: number): void {
+    this.mesh.material.uniforms.uSunShare.value = sun;
     const position = this.mesh.geometry.attributes.position as THREE.BufferAttribute;
     const info = this.mesh.geometry.attributes.aInfo as THREE.BufferAttribute;
     const wave = {} as WaveState;
@@ -110,11 +117,15 @@ export class Wake {
           field.wave(field.waveIndexAt(q, t), t, wave);
           field.displace(x, q, t, wave, p);
           position.setXYZ(i * 2 + side, p.x - originX, p.y + 0.06, p.z);
-        } else if (i > 0) {
-          position.copyAt(i * 2 + side, position, (i - 1) * 2 + side);
         }
         info.setXYZW(i * 2 + side, s, Math.max(0, Math.min(1, age)), strength, run);
       }
+    }
+    // Points without foam sit on the nearest foam, so no strip is drawn across the gap.
+    for (let i = 0; i < POINTS; i++) {
+      if (info.getZ(i * 2) > 0) continue;
+      const from = i + 1 < POINTS && info.getZ(i * 2 + 2) > 0 ? i + 1 : i - 1;
+      for (let side = 0; side < 2 && from >= 0; side++) position.copyAt(i * 2 + side, position, from * 2 + side);
     }
     position.needsUpdate = true;
     info.needsUpdate = true;

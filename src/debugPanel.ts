@@ -22,7 +22,7 @@ export interface DebugHooks {
   onGeometry(): void;
 }
 
-export function createDebugPanel(state: DebugState, loop: FixedLoop, ocean: OceanConfig, surfer: SurferConfig, volumes: Volumes, hooks: DebugHooks): GUI {
+export function createDebugPanel(state: DebugState, loop: FixedLoop, ocean: OceanConfig, surfer: SurferConfig, volumes: Volumes, comfort: { motionBlur: boolean; lensDrops: boolean }, hooks: DebugHooks): GUI {
   const gui = new GUI({ title: 'Debug (F1)' });
   gui.add(state, 'camera', [...CAMERA_MODES]).onChange(hooks.onCamera).listen();
   gui.add(state, 'quality', Object.keys(PRESETS)).onChange(hooks.onQuality).listen();
@@ -31,6 +31,8 @@ export function createDebugPanel(state: DebugState, loop: FixedLoop, ocean: Ocea
   gui.add(loop, 'timeScale', 0.05, 2, 0.05);
   gui.add(state, 'wireframe').onChange(hooks.onWireframe);
   gui.add(state, 'bot').listen();
+  gui.add(comfort, 'motionBlur');
+  gui.add(comfort, 'lensDrops');
   const ride = gui.addFolder('Surfer').close();
   ride.add(surfer, 'climbSpeed', 4, 16, 0.1);
   ride.add(surfer, 'dropSpeed', 4, 16, 0.1);

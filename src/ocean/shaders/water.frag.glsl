@@ -1,6 +1,8 @@
 uniform sampler2D uNoise;
 uniform float uTime;
 uniform vec3 uEye; // x relative to uOriginX
+uniform highp sampler2D uShore;
+uniform float uShoreX;
 
 varying vec3 vPos;
 varying vec3 vNormalW;
@@ -8,6 +10,22 @@ varying vec2 vRest;
 varying vec4 vWave;
 varying vec2 vTrail;
 varying vec2 vBehind;
+
+// Board tail and nose, feet and head; x relative to uOriginX.
+uniform vec3 uCaster[4];
+
+// Soft shadow of a capsule for a ray from p to the sun.
+float capsuleShade(vec3 p, vec3 a, vec3 b, float radius) {
+  vec3 ab = b - a, ap = p - a;
+  float dd = dot(uSunDir, ab), len2 = dot(ab, ab);
+  float den = len2 - dd * dd;
+  float t = clamp((dot(ap, ab) - dot(ap, uSunDir) * dd) / max(den, 1e-4), 0.0, 1.0);
+  vec3 c = a + ab * t - p;
+  float along = dot(c, uSunDir);
+  float miss = length(c - uSunDir * along);
+  float soft = 0.05 + 0.035 * along;
+  return along < 0.0 ? 0.0 : (1.0 - smoothstep(radius - soft, radius + soft, miss)) / (1.0 + 0.05 * along);
+}
 
 vec2 slope(vec2 uv) { return texture2D(uNoise, uv).rg * 2.0 - 1.0; }
 
@@ -37,6 +55,13 @@ void main() {
   float overhang = xi + 0.1;
   float shade = smoothstep(-0.12, 0.16, crest - h - rise * overhang) * smoothstep(-0.05, 0.25, overhang);
   float lit = 1.0 - shade;
+  float clear = 1.0; // 0 in the shadow of the rider
+  vec3 toCaster = uCaster[2] - vPos;
+  if (dot(toCaster, toCaster) < 900.0) {
+    float cover = max(capsuleShade(vPos, uCaster[0], uCaster[1], 0.24), capsuleShade(vPos, uCaster[2], uCaster[3], 0.2));
+    clear = 1.0 - cover;
+    lit *= clear;
+  }
 
   // --- Inside of the barrel gets little sky light.
   float hollow = smoothstep(1.2, -0.6, d) * (1.0 - smoothstep(-4.2, -6.5, d));
@@ -48,10 +73,17 @@ void main() {
   float through = 0.4 + 0.6 * pow(0.5 + 0.5 * dot(-V, S), 1.5);
   float soft = texture2D(uNoise, vRest / vec2(24.0, 48.0)).b;
   vec3 body = vec3(0.001, 0.024, 0.044);
-  body += vec3(0.0, 0.07, 0.078) * (0.22 + 0.78 * lit) * (0.5 + 0.9 * soft);
-  body += vec3(0.0, 0.3, 0.29) * thin * through * (0.45 + 1.1 * soft);
-  body += vec3(0.02, 0.4, 0.25) * lip * through;
-  body *= 1.0 - 0.72 * cavity;
+  // Threads of denser water drawn up the face; they break up the glow.
+  float thread = texture2D(uNoise, vec2(vRest.x / 9.0 + soft * 0.35, vRest.y / 96.0)).b * 0.55
+    + texture2D(uNoise, vec2(vRest.x / 32.0 + soft * 0.25, vRest.y / 192.0 + 0.4)).b * 0.45;
+  float weave = smoothstep(0.2, 0.52, thread);
+  float patches = texture2D(uNoise, vRest / 192.0 + 0.37).b;
+  body += vec3(0.0, 0.08, 0.084) * (0.2 + 0.8 * lit) * (0.35 + 0.75 * soft + 0.55 * patches);
+  body += vec3(0.004, 0.235, 0.2) * thin * through * (0.2 + 0.35 * soft + 1.15 * weave * weave);
+  // The lip is thin enough for the sun to shine through: emerald, not blue.
+  body += vec3(0.03, 0.5, 0.28) * lip * through * (0.35 + 0.95 * weave);
+  body += vec3(0.02, 0.2, 0.1) * smoothstep(0.55, 1.0, h) * thin * pow(max(dot(-V, S), 0.0), 2.0);
+  body *= (1.0 - 0.72 * cavity) * (0.4 + 0.6 * clear);
 
   // --- Reflection.
   float nv = max(dot(N, V), 0.0);
@@ -77,15 +109,28 @@ void main() {
   float streak = texture2D(uNoise, vec2((vRest.x + drift) / 24.0, vRest.y / 96.0)).b * 0.6
     + texture2D(uNoise, vec2((vRest.x + drift) / 6.0, vRest.y / 48.0)).b * 0.4;
   float edge = hollow * smoothstep(-0.1, 0.12, xi) * (1.0 - smoothstep(0.25, 0.42, xi));
+  // Wide soft bands of old foam that the face draws upwards.
+  float bands = texture2D(uNoise, vec2((vRest.x + drift * 2.0) / 48.0, vRest.y / 192.0 + 0.2)).b;
+  float wall = smoothstep(9.0, 3.0, d) * smoothstep(-0.9, -0.1, xi) * (1.0 - smoothstep(1.4, 2.4, xi)) * vWave.w;
   float veins = smoothstep(4.0, 0.0, d) * smoothstep(-0.6, 0.0, xi) * (1.0 - smoothstep(1.3, 1.9, xi));
   float foam = smoothstep(1.02 - old * 0.62, 1.16 - old * 0.5, web) * smoothstep(0.0, 0.15, old);
-  foam = max(foam, smoothstep(0.54, 0.72, streak) * veins * 0.6 * (0.3 + web));
+  foam = max(foam, smoothstep(0.54, 0.72, streak) * veins * 0.7 * (0.35 + web));
+  foam = max(foam, wall * smoothstep(0.38, 0.56, bands * 0.55 + streak * 0.45) * (0.25 + 0.75 * smoothstep(0.3, 0.7, cloud)) * 0.62);
+  // Scattered leftovers on open water.
+  foam = max(foam, smoothstep(0.42, 0.62, patches) * smoothstep(0.62, 0.95, web + 0.35 * (cloud - 0.5)) * 0.55 * exp(-dist / 260.0));
   foam = max(foam, edge * smoothstep(0.35, 0.65, streak + (web - 0.5) * 0.3));
   foam = max(foam, smoothstep(0.95 - bore, 1.25 - bore, cloud + 0.25) * smoothstep(0.0, 0.25, bore));
+  // Surf rolling up the beach.
+  if (vPos.z > COAST_Z - 60.0) {
+    float shore = texture2D(uShore, vec2(uShoreX + vPos.x / 6144.0, 0.5)).r - vPos.z;
+    float roll = sin(shore / 9.0 + uTime * 0.9 + 3.0 * drift);
+    float surf = smoothstep(230.0, 40.0, shore + 60.0 * (cloud - 0.5));
+    foam = max(foam, surf * smoothstep(0.35, 0.75, cloud + 0.35 * roll + 0.35 * surf));
+  }
   foam *= 1.0 - 0.5 * cavity;
   foam = clamp(foam, 0.0, 1.0);
 
-  vec3 foamLight = uSunColor * max(dot(N, S) * 0.75 + 0.25, 0.0) * lit * 1.9 + vec3(0.2, 0.31, 0.46) * (0.6 + 0.4 * N.y);
+  vec3 foamLight = uSunColor * max(dot(N, S) * 0.75 + 0.25, 0.0) * lit * 1.7 + vec3(0.2, 0.31, 0.46) * (0.6 + 0.4 * N.y);
   color = mix(color, foamLight * (0.75 + 0.35 * cloud), foam * 0.94);
 
   // --- Aerial perspective.

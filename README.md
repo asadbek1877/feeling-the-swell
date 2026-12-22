@@ -1,6 +1,6 @@
 # Ko'k Devor
 
-Browser uchun 3D arcade sörfing o'yini. Holat: M3 (uchish va triklar). Hujjatlar: [`docs/`](docs/).
+Browser uchun 3D arcade sörfing o'yini. Holat: M4 (vizual). Hujjatlar: [`docs/`](docs/).
 
 | Buyruq | Vazifa |
 |---|---|
@@ -11,6 +11,7 @@ Browser uchun 3D arcade sörfing o'yini. Holat: M3 (uchish va triklar). Hujjatla
 | `npm run lint`, `npm run build` | Tekshiruv va yig'ish |
 | `node tools/bench.mjs` | Kadr vaqtini o'lchash (dev server ishlab turganda) |
 | `node tools/live.mjs` | Bot o'ynayotganda haqiqiy FPS (dev server ishlab turganda) |
+| `node tools/bake/coast.mjs`, `node tools/bake/clouds.mjs` | Tog' va bulutlarni qayta hisoblash (`public/world/`) |
 
 | Tugma | Suvda | Havoda |
 |---|---|---|

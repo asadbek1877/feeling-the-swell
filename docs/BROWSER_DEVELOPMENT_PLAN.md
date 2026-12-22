@@ -57,6 +57,29 @@ M4 ga qoldirilgan farqlar: sepki va tuman, labning yirtiq ko'pikli cheti, hajmli
 
 GDD dan farqlar: keyingi to'lqinga o'tish (transfer), taxta triklari va cutback hali yo'q. To'lqin uzaytirildi: `peakSpacing` 1600; bitta to'lqin 35–46 soniya davom etadi. CPU/GPU farqi shu sababli 0.94 cm (talab: 2 cm).
 
+**M4 — kod va testlar tayyor, ko'rinishni foydalanuvchi baholaydi (2026-12-22).** Taqqoslash: [`reference/compare_m4.jpg`](reference/compare_m4.jpg)
+
+| "7 sehr" bandi | Holat |
+|---|---|
+| 1. Devordek yuza, kichik odam | M1 dan beri bor |
+| 2. Labdan o'tayotgan yashil yorug'lik | tolali, quyosh tomonda kuchliroq |
+| 3. Siqilish → ochiq ufq | tog'lar, bulutlar va orolchalar bilan kuchaydi |
+| 5. Hajmli sepki va cho'qqidagi tuman | taxta sepkisi, cho'qqi tumani, lab zarbasi, oq suv bug'i |
+| 7. Past iliq quyosh, motion blur | HDR, bloom, motion blur, iliq rang, linzada tomchilar |
+
+(4 va 6-bandlar ritm va ovozga tegishli, ular M3 da bajarilgan.) Qo'shimcha: sörfer soyasi suvda, qirg'oq ko'pigi, yangi sörfer va taxta shakli.
+
+| Mezon | Talab | Natija |
+|---|---|---|
+| RTX 3060, High, 1080p | ≤ 16.6 ms | mediana 2.8 ms, p99 3.5 ms; jonli o'yinda 130 FPS |
+| Intel UHD, Low, 1080p oyna | ≤ 33 ms | mediana 7.1 ms, p99 8.5 ms; jonli o'yinda 75 FPS |
+| Intel UHD, Medium | — | mediana 17.3 ms |
+| Yangi yuklanadigan fayllar | jami < 25 MB | 1.3 MB |
+
+Topilgan eski xato: uchishdan keyin iz lentasi (0,0,0) nuqtaga cho'zilib, ekranda oq chiziq chiqarardi; tuzatildi va test yozildi.
+
+Reference'dan qolgan farqlar: sörfer hali rig qilinmagan (M5); motion blur kamera harakatidan hisoblanadi, suvning o'z tezligi hisobga olinmaydi; bulutlar va soyalar bitta quyosh holati uchun oldindan hisoblangan, boshqa kun vaqti uchun `tools/bake` ni qayta ishlatish kerak; tog' xaritasi har 6.1 km da takrorlanadi.
+
 ## Birinchi uch bosqich tafsiloti
 
 ### M0
