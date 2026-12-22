@@ -1,0 +1,48 @@
+# BROWSER DEVELOPMENT PLAN (Roadmap)
+
+Tartib qoidasi: **eng xavfli narsa birinchi.** Har milestone: Git checkpoint → ish → test → reference bilan taqqoslash → sizning ko'rigingiz → keyingisi. Chiqish mezoni bajarilmasa, keyingisiga o'tilmaydi.
+
+| # | Milestone | Natija | Chiqish mezoni |
+|---|---|---|---|
+| M0 | Poydevor | Vite + TS + Three.js, 120 Hz loop, debug panel, testlar | Bo'sh sahna 60 FPS, testlar yashil |
+| M1 | **To'lqin** | Parametrik to'lqin, barrel, harakatlanuvchi sinish, bazaviy suv shaderi | 17.0 s kadri bilan yonma-yon shakl tanib olinadi; parity test < 2 cm; High byudjetida |
+| M2 | **Yurish va kamera** | Kontroller, carve, pump, chase kamera (kapsula-personaj) | 5 daqiqa yurish yoqimli, yuzadan "tushib ketish" yo'q |
+| M3 | **Uchish va triklar** | Launch, air, qo'nish, wipeout, ball, kombo | ~5 s sikl va 1.8–2.0 s uchish takrorlanadi |
+| M4 | Vizual | SSS, ko'pik, sepki, osmon, orol, post-processing | "7 sehr" ro'yxatidan vizual bandlar bajarilgan |
+| M5 | Personaj | Rigged model, blending, IK, taxta ajraladigan triklar | Pozalar orasida keskin sakrash yo'q |
+| M6 | Audio | Adaptiv qatlamlar, havodagi filtr, zarbalar, musiqa | Ko'z yumib havo/suv holati farqlanadi |
+| M7 | O'yin qobig'i | Menyu, HUD, sozlamalar, save, kvadrat, tutorial, Session/Free Surf | Yangi o'yinchi yordamsiz boshidan natijagacha boradi |
+| M8 | Hikoya | Intro, 5 spot, 15 missiya, dialog, final | Boshidan oxirigacha o'tish mumkin |
+| M9 | Optimizatsiya | Presetlar, streaming, profiling, xotira | High: RTX 3060 da barqaror 60 FPS; Low: Intel UHD da o'ynash mumkin |
+| M10 | QA va reliz | To'liq regressiya, playtest, tuzatish | TESTING_PLAN'dagi reliz ro'yxati yopilgan |
+
+**M3 oxiri — birinchi haqiqiy qaror nuqtasi:** o'yin kulrang grafikada ham zavqli bo'lishi shart. Zavqli bo'lmasa, vizualga o'tmasdan boshqaruv qayta sozlanadi.
+
+## Birinchi uch bosqich tafsiloti
+
+### M0
+1. Git, `.gitignore`, paketlar, lint, test.
+2. Fixed-step loop va interpolatsiya; input (klaviatura + gamepad).
+3. Debug: FPS, ms grafigi, erkin kamera, vaqtni to'xtatish, parametr sliderlari.
+
+### M1
+1. Profil egri chiziqlari: silliq → tik → lab → barrel.
+2. `b(x, t)` bilan sinishning cho'qqi bo'ylab siljishi.
+3. GLSL nusxasi va parity test.
+4. To'lqinlar seriyasi, Gerstner detallar, uzoq suv.
+5. Bazaviy rang, Fresnel, qalinlik yorug'ligi.
+6. Reference kadrlari bilan bir xil burchakdan taqqoslash.
+
+### M2
+1. Yuza bo'ylab harakat, egilish, tezlik modeli.
+2. Pump va power zone.
+3. Kamera: kechikish, FOV, ufq qiyshayishi, yuzaga kirib ketmaslik.
+4. Avtomatik "bot" yurishi — regressiya testi uchun.
+
+## Tayyor hisoblash (Definition of Done)
+
+Kod modulli va tiplangan · testlar o'tgan · konsolda xato yo'q · FPS byudjetda · mexanika GDD'da yangilangan · Git commit qilingan.
+
+## Browser fazasidan UE5'ga o'tish sharti
+
+M10 yopilgan, barcha sozlangan qiymatlar `data/` dan eksport qilingan, har spot uchun etalon video va skrinshotlar olingan.

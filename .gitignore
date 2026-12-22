@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.log
+.env*
+# reference video (47 MB) stays on disk only
+*.mp4
