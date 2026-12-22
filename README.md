@@ -1,6 +1,6 @@
 # Ko'k Devor
 
-Browser uchun 3D arcade sörfing o'yini. Holat: M2 (yurish va kamera). Hujjatlar: [`docs/`](docs/).
+Browser uchun 3D arcade sörfing o'yini. Holat: M3 (uchish va triklar). Hujjatlar: [`docs/`](docs/).
 
 | Buyruq | Vazifa |
 |---|---|
@@ -12,14 +12,16 @@ Browser uchun 3D arcade sörfing o'yini. Holat: M2 (yurish va kamera). Hujjatlar
 | `node tools/bench.mjs` | Kadr vaqtini o'lchash (dev server ishlab turganda) |
 | `node tools/live.mjs` | Bot o'ynayotganda haqiqiy FPS (dev server ishlab turganda) |
 
-| Tugma | Vazifa |
-|---|---|
-| `A` / `D` yoki `←` / `→` | Burilish (carve) |
-| `W` / `S` yoki `↑` / `↓` | Tezlashish / tormoz (barrelga kirish uchun) |
-| `Space` | Pump: bosib turing, to'lqinga ko'tarilayotganda qo'yib yuboring |
-| `R` | Qayta boshlash |
-| `C`, `P`, `F1` | Kamera, pauza, sozlash paneli |
+| Tugma | Suvda | Havoda |
+|---|---|---|
+| `D` / `→` | To'lqin tepasiga; labdan uchadi | O'ngga aylanish |
+| `A` / `←` | Pastga, tezlik yig'ish | Chapga aylanish |
+| `W` / `↑` | Oldinga | Oldinga salto |
+| `S` / `↓` | Orqaga, barrel ichiga | Orqaga salto |
+| `Space` | Bosib turib, tepada qo'yib yuborish: balandroq uchish | Taxtani ushlash (grab) |
 
-Gamepad: chap stik va `A`. Erkin kamerada: `WASD`, `Q/E`, sichqoncha, `Shift`.
+`R` qayta boshlash, `P` pauza, `M` ovoz, `H` yordam, `C` kamera, `F1` sozlash paneli. Gamepad: chap stik va `A`.
+
+**Musiqa.** `public/audio/music.m4a` Git'ga kirmaydi (tijoriy qo'shiq). Fayl bo'lmasa, o'yin musiqasiz ishlaydi. Boshqa ovozlar `src/audio/engine.ts` da sintez qilinadi.
 
 URL parametrlari: `?cam=chase|barrel|sunface|side|above|free&t=60&q=low|medium|high|ultra&paused=1&ui=0&bot=1&skip=8` (`bot` o'zi o'ynaydi, `skip` shuncha soniya oldinga o'tkazadi)

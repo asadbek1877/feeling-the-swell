@@ -29,7 +29,8 @@ export class Input {
 
   constructor(target: HTMLElement) {
     window.addEventListener('keydown', (e) => {
-      if (e.target instanceof HTMLInputElement) return;
+      // Only typing into a field blocks the game keys, not a clicked checkbox.
+      if (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') return;
       if (!e.repeat) this.pressed.add(e.code);
       this.keys.add(e.code);
       if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();

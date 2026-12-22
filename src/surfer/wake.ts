@@ -59,12 +59,19 @@ export class Wake {
     this.mesh.renderOrder = 1;
   }
 
+  /** Forgets the trail, for a jump to another place. */
+  clear(): void {
+    this.time.fill(-1e9);
+    this.last = -1e9;
+    this.started = 0;
+  }
+
   /** Call once per physics step. */
   record(surfer: SurferController, t: number): void {
     if (t < this.last) this.time.fill(-1e9); // time was moved back
     else if (t - this.last < SPACING) return;
     this.last = t;
-    this.started = surfer.mode === 'ride' ? this.started + SPACING : 0;
+    this.started = surfer.mode === 'ride' ? Math.min(2, this.started + SPACING * 3) : 0;
     this.head = (this.head + 1) % POINTS;
     this.x[this.head] = surfer.x;
     this.q[this.head] = surfer.q;

@@ -1,5 +1,6 @@
 export const FIXED_DT = 1 / 120;
-const MAX_STEPS = 5;
+/** Below 1 / (MAX_STEPS * FIXED_DT) = 10 FPS the game slows down instead of stalling. */
+const MAX_STEPS = 12;
 
 /**
  * Fixed-step accumulator. Simulation always advances in 1/120 s steps so the

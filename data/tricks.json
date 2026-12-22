@@ -1,0 +1,11 @@
+{
+  "air": 50,
+  "spinPerHalf": 100,
+  "flip": 300,
+  "grabPerSecond": 80,
+  "barrelPerSecond": 150,
+  "quality": { "perfect": 1.5, "clean": 1, "sketchy": 0.5 },
+  "repeatFactor": 0.6,
+  "comboTime": 8,
+  "comboMax": 8
+}

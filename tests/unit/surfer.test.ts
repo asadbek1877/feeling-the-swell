@@ -5,11 +5,17 @@ import { createRandom } from '../../src/core/random';
 import { dot, length, sub } from '../../src/core/vec';
 import { defaultOcean } from '../../src/ocean/config';
 import { WaveField } from '../../src/ocean/waveField';
-import { botInput } from '../../src/surfer/bot';
+import { Score } from '../../src/game/score';
+import { AutoQuality } from '../../src/quality/auto';
+import { Bot } from '../../src/surfer/bot';
 import { defaultSurfer } from '../../src/surfer/config';
 import { SurferController, type RideInput } from '../../src/surfer/controller';
 
 const START = 60;
+const botPlayer = (tricks = true) => {
+  const bot = new Bot(tricks);
+  return (s: SurferController) => bot.input(s);
+};
 const idle: RideInput = { lean: 0, trim: 0, pump: false };
 
 function world() {
@@ -47,117 +53,230 @@ function checkStep(s: SurferController, t: number) {
   for (const v of [p.position, p.velocity, p.forward, p.normal]) {
     if (!Number.isFinite(v.x + v.y + v.z)) throw new Error(`not finite at t=${t}`);
   }
-  if (length(sub(p.position, s.surface.position)) > 1e-9) throw new Error(`off the surface at t=${t}`);
-  if (Math.abs(dot(p.forward, p.normal)) > 1e-6) throw new Error(`board not flat on water at t=${t}`);
+  if (s.mode === 'ride' && length(sub(p.position, s.surface.position)) > 1e-9) throw new Error(`off the surface at t=${t}`);
+  if (Math.abs(dot(p.forward, p.normal)) > 1e-6) throw new Error(`board axes not square at t=${t}`);
+  if (s.ragdoll) {
+    for (const a of s.ragdoll.all) {
+      if (!Number.isFinite(a.p.x + a.p.y + a.p.z)) throw new Error(`ragdoll not finite at t=${t}`);
+      if (length(sub(a.p, p.position)) > 12) throw new Error(`ragdoll torn apart at t=${t}`);
+    }
+  }
 }
 
 describe('riding', () => {
-  it.each([1, -1])('never strands a player who holds one direction (%i)', (lean) => {
-    let off = 0, worst = 0;
-    const { surfer } = run(60, () => ({ ...idle, lean }), (s) => {
-      const lost = s.mode === 'ride' && (s.surface.xi < -1 || s.surface.xi > 4.5 || s.surface.breakDistance > 13);
-      off = lost ? off + FIXED_DT : 0;
-      worst = Math.max(worst, off);
-    });
-    expect(worst).toBeLessThan(1.5);
-    expect(surfer.recoverCount).toBeGreaterThan(0);
-  });
-
-  it('bot rides 10 minutes without leaving the water or stalling', () => {
-    let slow = 0, steps = 0, upsideDown = 0, top = 0, sum = 0;
-    const { surfer } = run(600, botInput, (s, t) => {
+  it('bot rides 10 minutes in the rhythm of the reference', () => {
+    const airs: number[] = [], landings: number[] = [];
+    let under = 0;
+    const { surfer } = run(600, botPlayer(), (s, t, f) => {
       checkStep(s, t);
-      if (s.mode !== 'ride') return;
-      steps++;
-      sum += s.speed;
-      top = Math.max(top, s.speed);
-      if (s.speed < 6) slow++;
-      if (s.pose.normal.y < 0) upsideDown++;
+      if (s.mode === 'air' && s.airTime > 0.5 && f.clearance(s.pose.position.x, s.pose.position.y, s.pose.position.z, t).distance < -0.4) under++;
+      for (const e of s.events.splice(0)) {
+        if (e.type === 'land') {
+          airs.push(e.air);
+          landings.push(t);
+        }
+      }
     });
-    console.log(`bot: mean ${(sum / steps).toFixed(1)} m/s, top ${top.toFixed(1)}, slow ${((slow / steps) * 100).toFixed(1)}%, recovers ${surfer.recoverCount}`);
-    expect(upsideDown / steps).toBeLessThan(0.001);
-    expect(slow / steps).toBeLessThan(0.02);
-    expect(sum / steps).toBeGreaterThan(12);
-    expect(top).toBeLessThan(42);
-    // Each wave lasts about 40 s, then the rider is put on the next one.
-    expect(surfer.recoverCount).toBeLessThan(26);
+    const mean = airs.reduce((a, b) => a + b, 0) / airs.length;
+    const cycles = landings.slice(1).map((t, i) => t - landings[i]).filter((c) => c < 8);
+    const cycle = cycles.reduce((a, b) => a + b, 0) / cycles.length;
+    console.log(`bot: ${airs.length} landings, air ${mean.toFixed(2)} s, cycle ${cycle.toFixed(2)} s, resets ${surfer.recoverCount}`);
+    expect(under).toBe(0);
+    expect(mean).toBeGreaterThan(1.7);
+    expect(mean).toBeLessThan(2.4);
+    expect(cycle).toBeGreaterThan(4);
+    expect(cycle).toBeLessThan(5.8);
+    // Each wave lasts about 32 s, then the rider is put on the next one.
+    expect(surfer.recoverCount).toBeLessThan(24);
   });
 
   it.each([1, 2, 3, 4])('survives 2 minutes of random input (seed %i)', (seed) => {
     let jump = 0;
-    let before: { x: number; y: number; z: number } | null = null;
     run(120, randomPlayer(seed), (s, t) => {
       checkStep(s, t);
-      expect(s.speed).toBeLessThan(50);
-      if (before && s.mode === 'ride' && s.previous.position !== s.pose.position) {
-        jump = Math.max(jump, length(sub(s.pose.position, s.previous.position)));
-      }
-      before = s.pose.position;
+      expect(s.speed).toBeLessThan(60);
+      if (s.mode === 'ride' || s.mode === 'air') jump = Math.max(jump, length(sub(s.pose.position, s.previous.position)));
     });
-    // 0.6 m per step would be 72 m/s: anything above is a teleport.
-    expect(jump).toBeLessThan(0.6);
+    // 0.5 m per step would be 60 m/s: anything above is a teleport.
+    expect(jump).toBeLessThan(0.5);
   });
 
   it.each([30, 60, 144])('gives the same ride at %i FPS', (fps) => {
-    const { field, surfer } = world();
+    const { surfer } = world();
+    const player = botPlayer();
     let step = 0;
-    const loop = new FixedLoop((dt) => {
-      const t = START + ++step * dt;
-      surfer.step(botInput(surfer, field, t), t, dt);
-    });
+    const loop = new FixedLoop((dt) => surfer.step(player(surfer), START + ++step * dt, dt));
     while (step < 1200) loop.advance(1 / fps);
     const reference = world();
-    for (let i = 1; i <= step; i++) {
-      const t = START + i * FIXED_DT;
-      reference.surfer.step(botInput(reference.surfer, reference.field, t), t, FIXED_DT);
-    }
+    const other = botPlayer();
+    for (let i = 1; i <= step; i++) reference.surfer.step(other(reference.surfer), START + i * FIXED_DT, FIXED_DT);
     expect(surfer.x).toBe(reference.surfer.x);
-    expect(surfer.q).toBe(reference.surfer.q);
+    expect(surfer.pose.position.y).toBe(reference.surfer.pose.position.y);
+  });
+
+  it('keeps real time down to 12 FPS, so slow computers do not get slow motion', () => {
+    let steps = 0;
+    const loop = new FixedLoop(() => steps++);
+    for (let i = 0; i < 24; i++) loop.advance(1 / 12);
+    expect(steps).toBeGreaterThan(238);
   });
 });
 
 describe('controls', () => {
-  it('leaning right turns right, leaning left turns left', () => {
-    for (const lean of [1, -1]) {
-      const { field, surfer } = world();
-      const f0 = surfer.pose.forward;
-      const n = surfer.pose.normal;
-      const right = { x: f0.y * n.z - f0.z * n.y, y: f0.z * n.x - f0.x * n.z, z: f0.x * n.y - f0.y * n.x };
-      for (let i = 1; i <= 30; i++) surfer.step({ ...idle, lean }, START + i * FIXED_DT, FIXED_DT);
-      expect(Math.sign(dot(surfer.pose.forward, right))).toBe(lean);
-      expect(field.config.waveHeight).toBeGreaterThan(0);
-    }
-  });
-
-  it('hands off, the board holds a line on the face', () => {
-    let off = 0;
-    run(25, () => idle, (s) => {
-      if (s.surface.xi < 0.4 || s.surface.xi > 2.2 || s.surface.breakDistance > 9) off++;
+  it.each([
+    ['nothing', idle],
+    ['right', { ...idle, lean: 1 }],
+    ['left', { ...idle, lean: -1 }],
+    ['forward', { ...idle, trim: 1 }],
+  ])('holding %s for 25 s never loses the wave', (_, held) => {
+    const reasons: string[] = [];
+    run(25, () => held, (s) => {
+      for (const e of s.events.splice(0)) if (e.type === 'recover' || e.type === 'wipeout') reasons.push(e.reason);
     });
-    expect(off).toBe(0);
+    expect(reasons).toEqual([]);
   });
 
-  it('trim is faster than coasting, braking is slower', () => {
-    const speed = (trim: number) => run(1.2, () => ({ ...idle, trim })).surfer.speed;
-    expect(speed(1)).toBeGreaterThan(speed(0));
-    expect(speed(-1)).toBeLessThan(speed(0));
+  it('right goes up the face and left goes down it, within 0.4 s', () => {
+    const y = (lean: number) => run(0.4, () => ({ ...idle, lean })).surfer;
+    expect(y(1).climb).toBeGreaterThan(4);
+    expect(y(-1).climb).toBeLessThan(-4);
+    expect(y(1).pose.position.y).toBeGreaterThan(y(-1).pose.position.y + 1);
   });
 
-  it('a pump released while climbing beats one released while dropping', () => {
-    const boost = (vy: number) => {
-      const { surfer } = world();
-      for (let i = 1; i <= 60; i++) surfer.step({ ...idle, pump: true }, START + i * FIXED_DT, FIXED_DT);
-      surfer.pose.velocity.y = vy;
-      surfer.step(idle, START + 61 * FIXED_DT, FIXED_DT);
-      return surfer.lastBoost;
+  it('letting go stops the climb within half a second', () => {
+    const { surfer } = run(0.9, (_, __, t) => ({ ...idle, lean: t < START + 0.4 ? 1 : 0 }));
+    expect(Math.abs(surfer.climb)).toBeLessThan(3);
+  });
+
+  it('forward moves ahead of the break, back lets it catch up', () => {
+    const d = (trim: number) => run(3, () => ({ ...idle, trim })).surfer.surface.breakDistance;
+    expect(d(1)).toBeGreaterThan(d(0) + 0.8);
+    expect(d(-1)).toBeLessThan(d(0) - 0.8);
+  });
+
+  it('braking leads into the barrel and forward leads out again', () => {
+    let inside = false;
+    const made: number[] = [];
+    run(12, (s) => {
+      inside ||= s.surface.breakDistance < -0.6;
+      return { ...idle, trim: inside ? 1 : -1 };
+    }, (s) => {
+      for (const e of s.events.splice(0)) if (e.type === 'barrel') made.push(e.seconds);
+    });
+    expect(made.length).toBe(1);
+    expect(made[0]).toBeGreaterThan(1);
+  });
+
+  it('a pump released on the way up gives a higher jump', () => {
+    const jump = (pump: boolean) => {
+      let speed = 0;
+      run(3, (s, _, t) => ({ ...idle, lean: 1, pump: pump && s.mode === 'ride' && t < START + 0.6 }), (s) => {
+        for (const e of s.events.splice(0)) if (e.type === 'launch') speed ||= e.speed;
+      });
+      return speed;
     };
-    expect(boost(6)).toBeGreaterThan(boost(-6) * 3);
+    expect(jump(true)).toBeGreaterThan(jump(false) + 0.7);
+  });
+});
+
+describe('air and falls', () => {
+  /** Climbs with a key held, then flies with the given keys. */
+  const fly = (air: (t: number) => Partial<RideInput>) => {
+    const out: { land?: { spin: number; flip: number; quality: string; grab: number }; fell?: string } = {};
+    run(5, (s) => (s.mode === 'air' ? { ...idle, ...air(s.airTime) } : { ...idle, lean: 1 }), (s) => {
+      for (const e of s.events.splice(0)) {
+        if (e.type === 'land') out.land ??= e;
+        if (e.type === 'wipeout') out.fell ??= e.reason;
+      }
+    });
+    return out;
+  };
+
+  it('a key still held from the climb does not start a trick', () => {
+    const r = fly(() => ({ lean: 1, trim: 1 }));
+    // The climb used only `lean`; `trim` is new and must have been neutral before.
+    expect(r.land?.spin ?? 0).toBe(0);
+  });
+
+  it('spins, flips and grabs are counted', () => {
+    expect(fly((t) => ({ lean: t > 0.1 && t < 0.95 ? 1 : 0 })).land).toMatchObject({ spin: 360, quality: 'perfect' });
+    expect(Math.abs(fly((t) => ({ trim: t > 0.1 && t < 0.98 ? 1 : 0 })).land!.flip)).toBe(1);
+    expect(fly((t) => ({ pump: t > 0.1 && t < 1.1 })).land!.grab).toBeGreaterThan(0.8);
+  });
+
+  it('landing in the middle of a flip is a fall, and the ride goes on after it', () => {
+    let fell = 0, back = false, worst = 0;
+    run(8, (s) => (s.mode === 'air' ? { ...idle, trim: s.airTime > 0.45 ? 1 : 0 } : { ...idle, lean: fell ? 0 : 1 }), (s, t) => {
+      checkStep(s, t);
+      for (const e of s.events.splice(0)) {
+        if (e.type === 'wipeout') fell = t;
+        if (e.type === 'spawn' && fell) {
+          back = true;
+          worst = t - fell;
+        }
+      }
+    });
+    expect(fell).toBeGreaterThan(0);
+    expect(back).toBe(true);
+    expect(worst).toBeLessThan(2.6);
+  });
+
+  it('the body floats up after a fall and keeps its limbs', () => {
+    const { field, surfer } = world();
+    surfer.wipeout('manual');
+    const doll = surfer.ragdoll!;
+    const j = doll.joints;
+    const arm = length(sub(j.shoulderL.p, j.elbowL.p));
+    let t = START;
+    for (let i = 0; i < 360; i++) doll.advance(field, (t += FIXED_DT), FIXED_DT);
+    const gap = field.clearance(doll.centre.x, doll.centre.y, doll.centre.z, t).distance;
+    expect(gap).toBeGreaterThan(-1.5);
+    expect(gap).toBeLessThan(1);
+    expect(Math.abs(length(sub(j.shoulderL.p, j.elbowL.p)) - arm)).toBeLessThan(0.08);
+  });
+});
+
+describe('score', () => {
+  const land = (over: object) => ({ type: 'land', quality: 'clean', spin: 0, flip: 0, grab: 0, air: 2, ...over }) as const;
+
+  it('builds a combo, pays less for repeats and drops it on a fall', () => {
+    const s = new Score();
+    expect(s.onEvent(land({ spin: 360 }))).toMatchObject({ name: '360', points: 250, combo: 1 });
+    expect(s.onEvent(land({ flip: -1 }))).toMatchObject({ name: 'Backflip', points: 700, combo: 2 });
+    expect(s.onEvent(land({ flip: -1 }))).toMatchObject({ points: 630, combo: 3 });
+    s.onEvent({ type: 'wipeout', reason: 'landing' });
+    expect(s.combo).toBe(1);
+    expect(s.total).toBe(1580);
+  });
+
+  it('ends the combo when time runs out', () => {
+    const s = new Score();
+    s.onEvent(land({ spin: 180 }));
+    s.step(20);
+    expect(s.combo).toBe(1);
+  });
+});
+
+describe('automatic quality', () => {
+  const feed = (a: AutoQuality, ms: number, gpu: number, from: 'low' | 'medium' | 'high') => {
+    let q = from as string;
+    for (let i = 0; i < 12000 / ms; i++) q = a.push(ms, gpu, q as 'low') ?? q;
+    return q;
+  };
+  it('steps down on a slow card and does not climb back', () => {
+    const a = new AutoQuality();
+    expect(feed(a, 40, 38, 'high')).toBe('low');
+    expect(feed(a, 16.6, 4, 'low')).toBe('low');
+  });
+  it('leaves quality alone when the tab is throttled but the card is idle', () => {
+    expect(feed(new AutoQuality(), 33, 3, 'high')).toBe('high');
+    expect(feed(new AutoQuality(), 1000, 3, 'high')).toBe('high');
   });
 });
 
 describe('chase camera', () => {
   it.each([
-    ['bot', botInput],
+    ['bot', botPlayer()],
     ['random', randomPlayer(9)],
   ] as const)('stays out of the water and moves smoothly (%s)', (_, player) => {
     const camera = new ChaseCamera();
@@ -167,13 +286,13 @@ describe('chase camera', () => {
     let recovers = 0;
     run(90, player, (s, t, f) => {
       if (++i % 2) return;
-      if (s.recoverCount !== recovers || s.mode !== 'ride') {
+      if (s.recoverCount !== recovers || (s.mode !== 'ride' && s.mode !== 'air')) {
         recovers = s.recoverCount;
         camera.reset();
         last = null;
         return;
       }
-      const pose = camera.update(s.pose, f, t, 1 / 60);
+      const pose = camera.update(s.pose, s.side, f, t, 1 / 60);
       frames++;
       if (f.clearance(pose.position.x, pose.position.y, pose.position.z, t).distance < 0.15) wet++;
       if (last) {

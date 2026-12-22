@@ -18,6 +18,10 @@ export class Stats {
     document.body.append(this.root);
   }
 
+  show(on: boolean): void {
+    this.root.hidden = !on;
+  }
+
   push(frameMs: number, extra: string): void {
     this.samples[this.cursor] = frameMs;
     this.cursor = (this.cursor + 1) % this.samples.length;

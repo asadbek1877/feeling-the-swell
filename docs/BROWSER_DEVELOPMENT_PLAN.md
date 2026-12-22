@@ -35,17 +35,27 @@ Vaqtlar faqat okean, osmon va vaqtinchalik sörfer uchun; M4 da sepki, orol va p
 
 M4 ga qoldirilgan farqlar: sepki va tuman, labning yirtiq ko'pikli cheti, hajmli bulutlar, tog'lar, motion blur, iliqroq rang.
 
-**M2 — kod va testlar tayyor, "yurish yoqimli" mezonini siz baholaysiz (2026-12-22).** Burilish, tezlik, pump, tormoz, chase kamera, suvdagi iz, bot.
+**M2 — qayta ishlandi (2026-12-22).** Birinchi variantni foydalanuvchi o'ynab ko'rib rad etdi: "personajni umuman boshqarib bo'lmayapti". Sabablar va yechimlar:
 
-| Mezon | Talab | Natija |
+| Sabab | Yechim |
+|---|---|
+| Tugma burilish *tezligini* boshqarardi; `D` 1 soniyada to'lqindan tushirib yuborardi | Tugma to'lqinga nisbatan yo'nalishni boshqaradi; qo'yib yuborilsa, sörfer chiziqda qoladi |
+| Kamera barrelda 100° gacha burilib, chap va o'ngni almashtirardi | Kamera to'lqin yo'nalishiga bog'langan |
+| 24 FPS dan pastda o'yin vaqti sekinlashardi | Chegara 10 FPS ga tushirildi |
+| Kuchsiz videokartada High sifat kechikish berardi | Sifat avtomatik tanlanadi |
+
+**M3 — kod va testlar tayyor, "zavqli" mezonini foydalanuvchi baholaydi (2026-12-22).** Uchish, aylanish, salto, grab, qo'nish bahosi, ragdoll bilan yiqilish, ball va kombo, bosh ekran, sepki.
+
+| Mezon | Talab | Natija (bot, 10 daqiqa) |
 |---|---|---|
-| Yuzadan tushib ketish | yo'q | bot 10 daqiqa, tasodifiy o'yinchi 4 × 2 daqiqa: 0 |
-| Fizika FPS ga bog'liq emas | 30/60/144 bir xil | aynan bir xil |
-| Kamera suvga kirmaydi | 0 kadr | 0 (bot va tasodifiy o'yinchi, 90 s dan) |
-| Jonli FPS, RTX 3060, High, 1080p | ≥ 60 | 134, p99 14.0 ms |
-| Jonli FPS, Intel UHD, Low, 1080p | ≥ 30 | 88, p99 20.8 ms |
+| Uchish vaqti | 1.8–2.0 s [REF] | o'rtacha 2.21 s (pump bilan); pumpsiz birinchi uchish 1.8 s |
+| Sikl | ~5 s [REF] | 4.86 s |
+| Bitta tugmani 25 s ushlab turish | to'lqin yo'qolmaydi | `A`, `D`, `W` va hech narsa: 0 marta |
+| Kameraning kadrlararo burilishi | silliq | eng ko'pi 1.3° (oldin 19°) |
 
-Ma'lum cheklovlar: sörfer hali sakramaydi va yiqilmaydi (M3); cho'qqidan orqaga o'tsa yoki barrel yopilsa, ekran oqarib, u yangi to'lqinga qo'yiladi. Lab kamera ustiga tushganda kamera sörferga keskin yaqinlashadi. To'lqin umri uzaytirildi: `breakStartZ` -350, `shoreZ` 330, `peakSpacing` 1000.
+**M6 dan oldinga olindi:** fon musiqasi va sintez qilingan ovozlar (okean, sinish gumburi, taxta, sepki, shamol, qo'nish, yiqilish, barrel aks-sadosi). Havoda suv ovozi bo'g'iladi, yiqilganda hammasi suv ostidagidek eshitiladi. Balans o'lchab sozlangan (musiqa va effektlar ~ -24 dB), quloq bilan tekshirilmagan.
+
+GDD dan farqlar: keyingi to'lqinga o'tish (transfer), taxta triklari va cutback hali yo'q. To'lqin uzaytirildi: `peakSpacing` 1600; bitta to'lqin 35–46 soniya davom etadi. CPU/GPU farqi shu sababli 0.94 cm (talab: 2 cm).
 
 ## Birinchi uch bosqich tafsiloti
 

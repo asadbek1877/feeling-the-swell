@@ -6,3 +6,6 @@ dist/
 *.mp4
 test-results/
 playwright-report/
+# commercial music: local use only, not ours to redistribute
+*.mp3
+public/audio/music.*

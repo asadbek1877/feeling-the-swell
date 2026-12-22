@@ -1,11 +1,11 @@
-import { addScaled, clamp, cross, dot, length, lerp, normalize, scale, v3 } from '../core/vec';
+import { addScaled, clamp, cross, dot, length, lerp, normalize, v3 } from '../core/vec';
 import type { Vec3, WaveField } from '../ocean/waveField';
 import type { SurferPose } from '../surfer/controller';
 import type { Pose } from './debugCameras';
 
 export const chaseConfig = {
-  distance: 10.5,
-  height: 2.6,
+  distance: 8.8,
+  height: 2.3,
   lookAhead: 7,
   lookUp: 1.6,
   turnLag: 3.2,
@@ -38,21 +38,22 @@ export class ChaseCamera {
     this.ready = false;
   }
 
-  update(surfer: SurferPose, field: WaveField, t: number, dt: number, lookX = 0): Pose & { roll: number } {
+  /** `side`: which way along X the wave is ridden, -1 or 1. */
+  update(surfer: SurferPose, side: number, field: WaveField, t: number, dt: number, lookX = 0): Pose & { roll: number } {
     const c = chaseConfig;
     const speed = length(surfer.velocity);
     const ease = (rate: number) => (this.ready ? 1 - Math.exp(-rate * dt) : 1);
 
-    // Mostly the direction of travel, partly the nose; climbs are flattened so
-    // the horizon stays readable on a steep wall.
-    const travel = speed > 3 ? scale(surfer.velocity, 1 / speed) : surfer.forward;
-    const wanted = lerp(travel, surfer.forward, 0.35);
-    wanted.y *= 0.45;
+    // The view is tied to the wave, not to the nose of the board: left and right
+    // on the screen always mean the same thing, however hard the rider turns.
+    const drift = clamp((surfer.velocity.z - field.config.waveSpeed) / field.config.waveSpeed, -0.8, 0.8);
+    const wanted = v3(side, clamp(surfer.velocity.y * 0.012, -0.12, 0.12), 0.12 + 0.3 * drift * (1 - surfer.air));
     this.direction = turnTowards(this.direction, normalize(wanted), ease(c.turnLag));
-    this.up = normalize(lerp(this.up, normalize(lerp(v3(0, 1, 0), surfer.normal, 0.55)), ease(c.tiltLag)));
+    const tilt = 0.3 * (1 - surfer.air);
+    this.up = normalize(lerp(this.up, normalize(lerp(v3(0, 1, 0), surfer.normal, tilt)), ease(c.tiltLag)));
     this.orbit = clamp(this.orbit * Math.exp(-1.5 * dt) - lookX, -1.4, 1.4);
 
-    const focus = addScaled(surfer.position, surfer.normal, 0.9);
+    const focus = addScaled(surfer.position, this.up, 0.9);
     const base = turned(this.direction, this.orbit);
     this.chooseArm(focus, base, field, t, ease);
     const view = turned(base, this.swing);
@@ -69,8 +70,8 @@ export class ChaseCamera {
       position = this.arm(focus, view, this.pitch, this.reach);
     }
 
-    this.fov += (c.fov + c.fovPerSpeed * clamp(speed - 10, 0, 18) - this.fov) * ease(2.5);
-    this.roll += (surfer.lean * c.roll - this.roll) * ease(4);
+    this.fov += (c.fov + c.fovPerSpeed * clamp(speed - 10, 0, 18) + 6 * surfer.air - this.fov) * ease(2.5);
+    this.roll += (surfer.lean * c.roll * (1 - surfer.air) - this.roll) * ease(4);
     this.ready = true;
     const target = addScaled(addScaled(focus, view, c.lookAhead), v3(0, 1, 0), c.lookUp);
     return { position, target, fov: this.fov, roll: this.roll };
@@ -88,7 +89,7 @@ export class ChaseCamera {
     // Heading for the shore both ways round are equal: keep the current one.
     if (Math.abs(open) > 2.4 && open * this.swing < 0) open -= Math.sign(open) * 2 * Math.PI;
     let best = Infinity, swing = 0, pitch = 0;
-    for (const amount of [0, 0.35, 0.7, 1.05, 1.4, 1.75]) {
+    for (const amount of [0, 0.3, 0.6, 0.9]) {
       const s = Math.sign(open) * Math.min(Math.abs(open), amount);
       const view = turned(base, s);
       for (const p of [0, 0.2, 0.45, 0.75]) {

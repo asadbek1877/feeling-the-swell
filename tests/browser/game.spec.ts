@@ -12,18 +12,50 @@ test('GPU and CPU surfaces agree within 2 cm', async ({ page }) => {
   expect(r.maxError).toBeLessThan(0.02);
 });
 
-test('keyboard steers the board and R restarts', async ({ page }) => {
-  await page.goto('/?t=60');
+test('keyboard: start screen, take-off, restart', async ({ page }) => {
+  await page.goto('/');
   await page.waitForFunction(() => window.__game?.frames() > 5);
+  await expect(page.locator('#title')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#title')).toBeHidden();
   await page.keyboard.down('KeyD');
   await page.waitForFunction(() => window.__game.rider().lean > 0.6);
+  await page.waitForFunction(() => window.__game.rider().mode === 'air', null, { timeout: 5000 });
   await page.keyboard.up('KeyD');
+  await page.waitForFunction(() => window.__game.score() > 0, null, { timeout: 8000 });
   await page.keyboard.down('ArrowLeft');
   await page.waitForFunction(() => window.__game.rider().lean < -0.6);
   await page.keyboard.up('ArrowLeft');
   const before = await page.evaluate(() => window.__game.rider().recovers);
   await page.keyboard.press('KeyR');
   await page.waitForFunction((n) => window.__game.rider().recovers === n + 1, before);
+});
+
+test('music and effects play, never clip, and M mutes them', async ({ page }) => {
+  await page.goto('/?bot=1&q=low');
+  await page.waitForFunction(() => window.__game?.frames() > 5);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__game.audio.running);
+  const listen = (ms: number) =>
+    page.evaluate(async (time) => {
+      const end = performance.now() + time;
+      let peak = 0, sum = 0, n = 0;
+      while (performance.now() < end) {
+        const l = window.__game.audio.level();
+        peak = Math.max(peak, l.peak);
+        sum += l.rms;
+        n++;
+        await new Promise((r) => setTimeout(r, 30));
+      }
+      return { peak, rms: sum / n };
+    }, ms);
+  const loud = await listen(6000);
+  console.log('audio', JSON.stringify(loud));
+  expect(loud.rms).toBeGreaterThan(0.02);
+  expect(loud.peak).toBeLessThanOrEqual(1);
+  await page.keyboard.press('KeyM');
+  await page.waitForTimeout(1500);
+  expect((await listen(300)).rms).toBeLessThan(0.002);
 });
 
 test('game starts, runs and logs no errors', async ({ page }) => {

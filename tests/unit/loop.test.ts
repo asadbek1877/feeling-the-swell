@@ -15,7 +15,7 @@ describe('FixedLoop', () => {
     let steps = 0;
     const loop = new FixedLoop(() => steps++);
     loop.advance(10);
-    expect(steps).toBe(5);
+    expect(steps).toBe(12);
     expect(loop.alpha).toBeLessThan(1);
   });
 

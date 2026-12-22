@@ -38,6 +38,14 @@ export interface SurfaceSample {
   waveIndex: number;
 }
 
+export interface Clearance {
+  distance: number;
+  outY: number;
+  outZ: number;
+  /** Rest coordinate of the nearest water. */
+  q: number;
+}
+
 export const GRAVITY = 9.81;
 export const NORMAL_EPS = 0.1;
 /** Shift of a wave block so the longer back slope fits. Fraction of spacing. */
@@ -150,7 +158,7 @@ export class WaveField {
    * the direction that leads out of the water. Searches the slice at `x`, which
    * is accurate because waves change slowly along the crest.
    */
-  clearance(x: number, y: number, z: number, t: number): { distance: number; outY: number; outZ: number } {
+  clearance(x: number, y: number, z: number, t: number): Clearance {
     const p = { x: 0, y: 0, z: 0 };
     const w = {} as WaveState;
     const reach = this.config.waveHeight * 2;
@@ -176,6 +184,6 @@ export class WaveField {
     const outY = (p.z - az) / len, outZ = -(p.y - ay) / len;
     at(best);
     const side = (y - p.y) * outY + (z - p.z) * outZ;
-    return { distance: Math.sqrt(bestD) * Math.sign(side || 1), outY, outZ };
+    return { distance: Math.sqrt(bestD) * Math.sign(side || 1), outY, outZ, q: best };
   }
 }

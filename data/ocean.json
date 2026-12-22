@@ -3,7 +3,7 @@
   "waveSpeed": 11,
   "waveSpacing": 120,
   "peelSpeed": 10,
-  "peakSpacing": 1000,
+  "peakSpacing": 1600,
   "breakStartZ": -350,
   "shoreZ": 330,
   "crestVariation": 0.09,
