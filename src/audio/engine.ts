@@ -205,6 +205,9 @@ export class AudioEngine {
         this.sweep(0.42, 500, 3200, 0.5);
         this.burst(0.2, 3000, 0.25);
         break;
+      case 'board':
+        this.sweep(0.2, e.kind === 'spin' ? 700 : 400, e.kind === 'spin' ? 2400 : 1200, e.kind === 'spin' ? 0.7 : 0.35);
+        break;
       case 'land': {
         const hard = e.quality === 'sketchy' ? 1.25 : 1;
         this.burst(0.55 * hard, 1500, 0.55);

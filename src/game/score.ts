@@ -1,4 +1,5 @@
 import data from '../../data/tricks.json';
+import type { GrabKind } from '../surfer/rig/animator';
 import type { LandingQuality, SurferEvent } from '../surfer/controller';
 
 export interface TrickResult {
@@ -14,6 +15,7 @@ const QUALITY_NAMES: Record<TrickResult['quality'], string> = {
   sketchy: "ZO'RG'A",
   barrel: 'BARREL',
 };
+const GRAB_NAMES: Record<GrabKind, string> = { indy: 'Indy', method: 'Method', nose: 'Nose Grab', tail: 'Tail Grab' };
 export const qualityName = (q: TrickResult['quality']) => QUALITY_NAMES[q];
 
 /** Points and combo. Knows nothing about the scene, only the rider's events. */
@@ -49,8 +51,16 @@ export class Score {
       parts.push(String(e.spin));
       base += (data.spinPerHalf * e.spin) / 180;
     }
+    if (e.kicks) {
+      parts.push(`${e.kicks > 1 ? 'Double ' : ''}Board Spin`);
+      base += data.boardSpin * e.kicks;
+    }
+    if (e.hold > 0) {
+      parts.push('Board Hold');
+      base += data.boardHold + data.holdPerSecond * e.hold;
+    }
     if (e.grab > 0.25) {
-      parts.push('Grab');
+      parts.push(GRAB_NAMES[e.grabKind]);
       base += data.grabPerSecond * e.grab;
     }
     return this.add(parts.join(' + ') || 'Air', base * data.quality[e.quality], e.quality, parts.length > 0);

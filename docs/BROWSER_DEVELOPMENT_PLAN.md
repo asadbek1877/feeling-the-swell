@@ -55,7 +55,7 @@ M4 ga qoldirilgan farqlar: sepki va tuman, labning yirtiq ko'pikli cheti, hajmli
 
 **M6 dan oldinga olindi:** fon musiqasi va sintez qilingan ovozlar (okean, sinish gumburi, taxta, sepki, shamol, qo'nish, yiqilish, barrel aks-sadosi). Havoda suv ovozi bo'g'iladi, yiqilganda hammasi suv ostidagidek eshitiladi. Balans o'lchab sozlangan (musiqa va effektlar ~ -24 dB), quloq bilan tekshirilmagan.
 
-GDD dan farqlar: keyingi to'lqinga o'tish (transfer), taxta triklari va cutback hali yo'q. To'lqin uzaytirildi: `peakSpacing` 1600; bitta to'lqin 35–46 soniya davom etadi. CPU/GPU farqi shu sababli 0.94 cm (talab: 2 cm).
+GDD dan farqlar: keyingi to'lqinga o'tish (transfer) va cutback hali yo'q (taxta triklari M5 da qo'shildi). To'lqin uzaytirildi: `peakSpacing` 1600; bitta to'lqin 35–46 soniya davom etadi. CPU/GPU farqi shu sababli 0.94 cm (talab: 2 cm).
 
 **M4 — kod va testlar tayyor, ko'rinishni foydalanuvchi baholaydi (2026-12-22).** Taqqoslash: [`reference/compare_m4.jpg`](reference/compare_m4.jpg)
 
@@ -79,6 +79,19 @@ GDD dan farqlar: keyingi to'lqinga o'tish (transfer), taxta triklari va cutback 
 Topilgan eski xato: uchishdan keyin iz lentasi (0,0,0) nuqtaga cho'zilib, ekranda oq chiziq chiqarardi; tuzatildi va test yozildi.
 
 Reference'dan qolgan farqlar: sörfer hali rig qilinmagan (M5); motion blur kamera harakatidan hisoblanadi, suvning o'z tezligi hisobga olinmaydi; bulutlar va soyalar bitta quyosh holati uchun oldindan hisoblangan, boshqa kun vaqti uchun `tools/bake` ni qayta ishlatish kerak; tog' xaritasi har 6.1 km da takrorlanadi.
+
+**M5 — kod va testlar tayyor, animatsiyani foydalanuvchi baholaydi (2026-12-22).** Suratlar: [`reference/animations_m5.jpg`](reference/animations_m5.jpg)
+
+Yangi skinned sörfer (25 suyak), kalit pozalar + inersiya + IK, 4 xil grab, taxtani aylantirish (`K`) va qo'lda ushlash (`L`), barrelda qo'l devorda, yangi tana bilan ragdoll. Kamera yaqinlashdi, uchishda yon tomondan ko'rsatadi. Iz lentasi endi botiq devorga yopishadi.
+
+| Mezon | Talab | Natija |
+|---|---|---|
+| Pozalar orasida keskin sakrash yo'q | bo'g'im tezligi < 30 m/s, yiqilishdan tashqari | bot va 2 xil tasodifiy tugmalar, har biri 75 s: o'tdi (tuzatishdan oldin 149 m/s gacha) |
+| Suyak uzunligi | o'zgarmaydi | farq 0.02% |
+| RTX 3060, High, 1080p | ≤ 16.6 ms | mediana 3.0 ms, p99 3.5 ms; jonli o'yinda 127 FPS |
+| Intel UHD, Low, 1080p oyna | ≤ 33 ms | mediana 7.8 ms, p99 8.8 ms; jonli o'yinda 75 FPS |
+
+Qolgan farqlar: yuz mimikasi va barmoqlar harakati yo'q; suvdan qayta turish alohida animatsiya emas (taxtada yotgan holatdan sakrab turadi); cutback va transfer hali yo'q.
 
 ## Birinchi uch bosqich tafsiloti
 

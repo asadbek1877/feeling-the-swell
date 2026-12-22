@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addScaled, v3 } from './core/vec';
 import { AudioEngine } from './audio/engine';
 import { ChaseCamera } from './camera/chaseCamera';
 import { CAMERA_MODES, FreeCamera, posePreset, type CameraMode, type Pose } from './camera/debugCameras';
@@ -65,6 +66,7 @@ clouds.wrapS = THREE.RepeatWrapping;
 /** Baked scenery. The game is playable while it is still loading. */
 const scenery = Promise.all([
   coast.load('/world/coast.bin'),
+  figure.load('/world/rider.bin'),
   new THREE.ImageLoader().loadAsync('/world/clouds.webp').then((image) => {
     clouds.image = image;
     clouds.needsUpdate = true;
@@ -85,12 +87,15 @@ const score = new Score();
 const hud = new Hud(showUi);
 const audio = new AudioEngine('/audio/music.m4a');
 const auto = new AutoQuality();
-let controls: InputState = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, up: 0, boost: false, pump: false };
+let controls: InputState = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, up: 0, boost: false, pump: false, kick: false, hold: false };
+/** Keys pressed by a test or a screenshot script instead of the player. */
+let scripted: RideInput | null = null;
 
 function rideInput(): RideInput {
+  if (scripted) return scripted;
   if (state.bot || hud.titleOpen) return bot.input(surfer);
   if (state.camera === 'free') return { lean: 0, trim: 0, pump: false };
-  return { lean: controls.moveX, trim: controls.moveY, pump: controls.pump };
+  return { lean: controls.moveX, trim: controls.moveY, pump: controls.pump, kick: controls.kick, hold: controls.hold };
 }
 
 /** One physics step; the only place that changes the game state. */
@@ -112,6 +117,7 @@ function simulate(dt: number): void {
     if (e.type === 'wipeout') hud.showFall();
     if (e.type === 'wipeout') post.splash(1);
     if (e.type === 'land') post.splash(e.quality === 'sketchy' ? 0.75 : 0.5);
+    if (e.type === 'board') hud.learned('board');
     if (e.type === 'launch') hud.learned('launch');
     if (e.type === 'land' && (e.spin || e.flip)) hud.learned('trick');
   }
@@ -178,15 +184,17 @@ addEventListener('keydown', (e) => {
   if (e.code === 'F1') e.preventDefault();
 });
 
+let closeTurn = Number(query.get('look') ?? 0.5);
+const closeUp = Number(query.get('near') ?? 4);
 let sunlight = 1;
 /** Puts everything that is drawn in its place for time `t`. */
-function drawWorld(rider: SurferPose, t: number, originX: number, seconds: number): void {
+function drawWorld(rider: SurferPose, alpha: number, t: number, originX: number, seconds: number): void {
   const target = sunAt(field, rider.position, t, skyUniforms.uSunDir.value);
   sunlight += (target - sunlight) * Math.min(1, seconds * 8);
   ocean.update(t, originX, camera.position);
   mist.update(field.config.peelSpeed, field.config.waveHeight, field.config.peakSpacing);
   coast.update(originX, camera.position);
-  figure.update(surfer, rider, originX, sunlight, camera.position, ocean.casters);
+  figure.update(surfer.figure(rider, alpha, FIXED_DT), originX, t, sunlight, camera.position, ocean.casters);
   wake.update(field, t, originX, sunlight);
   spray.update(originX, sunlight);
 }
@@ -217,6 +225,11 @@ function frame(now: number): void {
     const followed = chase.update(rider, surfer.side, field, t, loop.paused ? 0 : seconds, controls.lookX);
     roll = followed.roll;
     pose = followed;
+  } else if (state.camera === 'rider') {
+    // Close-up from the shore side; `look` and dragging walk round the rider.
+    closeTurn += controls.lookX;
+    const p = addScaled(rider.position, v3(0, 0.75), 1);
+    pose = { position: { x: p.x + Math.sin(closeTurn) * closeUp, y: p.y + 0.35, z: p.z + Math.cos(closeTurn) * closeUp }, target: p, fov: 40 };
   } else pose = posePreset(state.camera, field, t);
   lastPose = pose;
 
@@ -227,7 +240,7 @@ function frame(now: number): void {
   camera.rotateZ(roll);
   camera.fov = pose.fov;
   camera.updateProjectionMatrix();
-  drawWorld(rider, t, originX, seconds);
+  drawWorld(rider, alpha, t, originX, seconds);
   hud.update(surfer, score, seconds, surfer.side < 0);
   audio.update(surfer, loop.paused);
 
@@ -248,13 +261,22 @@ requestAnimationFrame(frame);
 
 declare global {
   interface Window {
-    __game: { frames(): number; ready(): boolean; time(): number; stats(): ReturnType<Stats['summary']>; benchmark(frames: number): number[]; rider(): { x: number; q: number; speed: number; lean: number; recovers: number; xi: number; d: number; mode: string; y: number }; score(): number; quality(): string; audio: AudioEngine; gpu: string };
+    __game: { frames(): number; drive(input: RideInput, seconds: number): void; ready(): boolean; time(): number; stats(): ReturnType<Stats['summary']>; benchmark(frames: number): number[]; rider(): { x: number; q: number; speed: number; lean: number; recovers: number; xi: number; d: number; mode: string; y: number }; score(): number; quality(): string; audio: AudioEngine; gpu: string };
   }
 }
 const gl = renderer.getContext();
 const info = gl.getExtension('WEBGL_debug_renderer_info');
 window.__game = {
   frames: () => frames,
+  /** Plays `seconds` at once with these keys held. */
+  drive: (input, seconds) => {
+    scripted = input;
+    for (let i = 0; i < seconds / FIXED_DT; i++) {
+      simulate(FIXED_DT);
+      if (i % 2) chase.update(surfer.interpolated(1), surfer.side, field, simTime, 2 * FIXED_DT);
+    }
+    scripted = null;
+  },
   /** Baked scenery has loaded and is on screen. */
   ready: () => sceneryReady,
   time: () => simTime,
@@ -281,7 +303,7 @@ window.__game = {
       simulate(1 / 60);
       const rider = surfer.interpolated(1);
       chase.update(rider, surfer.side, field, simTime, 1 / 60);
-      drawWorld(rider, simTime, lastPose.position.x, 1 / 60);
+      drawWorld(rider, 1, simTime, lastPose.position.x, 1 / 60);
       post.render(scene, camera, lastPose.position.x, 1 / 60);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
       return performance.now() - start;

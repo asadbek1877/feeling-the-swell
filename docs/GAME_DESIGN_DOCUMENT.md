@@ -28,9 +28,9 @@ O'yinchi har 5 soniyada bir marta ulkan devordan osmonga otilib chiqadi. Boshlas
 | Tezlanish / sekinlash (vazn) | W S | Chap stik Y |
 | Pump va uchish "pop"i | Space (bosib turib qo'yib yuborish) | A |
 | Havoda aylanish | A D / W S | Chap stik |
-| Grab | J | X |
-| Board trik | K | Y |
-| Uslub (signature) | L | B |
+| Grab (Indy; W — Nose, S — Tail, A/D — Method) | Space (havoda) | A |
+| Board spin | K | Y |
+| Board hold (signature) | L (bosib turish) | B |
 | Kamera | Sichqoncha | O'ng stik |
 | Pauza / tez qayta boshlash | Esc / R | Start / Select |
 

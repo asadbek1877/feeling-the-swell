@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { InputState } from '../core/input';
 import type { WaveField } from '../ocean/waveField';
 
-export const CAMERA_MODES = ['chase', 'barrel', 'sunface', 'side', 'above', 'free'] as const;
+export const CAMERA_MODES = ['chase', 'barrel', 'sunface', 'side', 'above', 'rider', 'free'] as const;
 export type CameraMode = (typeof CAMERA_MODES)[number];
 
 /** World-space camera pose. X is a double so it stays precise far from zero. */
@@ -27,7 +27,7 @@ export function xAtBreak(field: WaveField, waveIndex: number, t: number, d: numb
   return w.peakX + side * (w.front + d * field.config.waveHeight);
 }
 
-export function posePreset(mode: Exclude<CameraMode, 'free' | 'chase'>, field: WaveField, t: number): Pose {
+export function posePreset(mode: Exclude<CameraMode, 'free' | 'chase' | 'rider'>, field: WaveField, t: number): Pose {
   const k = heroWave(field, t);
   const H = field.config.waveHeight;
   const z = field.wave(k, t).z;

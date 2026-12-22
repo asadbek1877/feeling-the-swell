@@ -1,16 +1,14 @@
 import * as THREE from 'three';
 import { cross } from '../core/vec';
-import type { Vec3 } from '../ocean/waveField';
 import { SKY_GLSL, type SkyUniforms } from '../world/sky';
-import { bankedFrame, type SurferController, type SurferPose } from './controller';
-import { JOINTS, toWorld, type Frame, type Joint, type Joints } from './rider';
+import type { Figure } from './rig/animator';
+import { BONES, skinMatrices } from './rig/skeleton';
 
-const SKIN = new THREE.Color(0xc98a5e), SHORTS = new THREE.Color(0xe2492f), BAND = new THREE.Color(0xfff1dc);
-const HAIR = new THREE.Color(0xb98d4a), WHITE = new THREE.Color(0xf7f3ea), TEAL = new THREE.Color(0x0f7f8c), DARK = new THREE.Color(0x22282c);
+const TEAL = new THREE.Color(0x0f7f8c);
 
 type Ring = [at: number, rx: number, rz: number, color: THREE.Color, shift?: number];
 
-/** Closed tube along +Y through elliptic rings; the body is made of these. */
+/** Closed tube along +Y through elliptic rings; used for the fins. */
 function loft(rings: Ring[], sides = 14): THREE.BufferGeometry {
   const position: number[] = [], color: number[] = [], index: number[] = [];
   for (const [y, rx, rz, c, shift = 0] of rings) {
@@ -38,50 +36,10 @@ function finish(position: number[], color: number[], index: number[]): THREE.Buf
   return g;
 }
 
-/** Limb of unit length: radius by place, with round ends that hide the joints. */
-function limb(points: [at: number, r: number, color?: THREE.Color][]): THREE.BufferGeometry {
-  const first = points[0], last = points[points.length - 1];
-  const cap = (at: number, r: number, c: THREE.Color, dir: number): Ring[] =>
-    [1.5, 1, 0.5].map((a) => [at + dir * r * 2.4 * Math.sin(a), Math.max(0.001, r * Math.cos(a)), Math.max(0.001, r * Math.cos(a)), c]);
-  return loft([
-    ...cap(first[0], first[1], first[2] ?? SKIN, -1),
-    ...points.map(([at, r, c]): Ring => [at, r, r, c ?? SKIN]),
-    ...cap(last[0], last[1], last[2] ?? SKIN, 1).reverse(),
-  ]);
-}
-
-const UPPER_ARM = limb([[0, 0.058], [0.3, 0.056], [0.7, 0.045], [1, 0.039]]);
-const FOREARM = limb([[0, 0.04], [0.25, 0.045], [0.7, 0.033], [1, 0.026]]);
-const THIGH = limb([
-  [0, 0.105, SHORTS], [0.3, 0.105, SHORTS], [0.62, 0.1, SHORTS], [0.64, 0.101, BAND], [0.7, 0.1, BAND], [0.71, 0.066], [0.85, 0.058], [1, 0.054],
-]);
-const SHIN = limb([[0, 0.053], [0.28, 0.06], [0.6, 0.044], [0.9, 0.032], [1, 0.034]]);
-const LIMBS: [Joint, Joint, THREE.BufferGeometry][] = [
-  ['shoulderL', 'elbowL', UPPER_ARM], ['elbowL', 'handL', FOREARM],
-  ['shoulderR', 'elbowR', UPPER_ARM], ['elbowR', 'handR', FOREARM],
-  ['hipL', 'kneeL', THIGH], ['kneeL', 'footL', SHIN],
-  ['hipR', 'kneeR', THIGH], ['kneeR', 'footR', SHIN],
-];
-
-/** Hips at 0, line of the shoulders at 1; +Z is the chest. */
-const TORSO = loft([
-  [-0.24, 0.01, 0.01, SHORTS], [-0.22, 0.12, 0.08, SHORTS], [-0.1, 0.17, 0.115, SHORTS], [0.06, 0.17, 0.115, SHORTS],
-  [0.13, 0.158, 0.106, SHORTS], [0.135, 0.158, 0.106, BAND], [0.19, 0.154, 0.102, BAND], [0.195, 0.146, 0.096, SKIN], [0.36, 0.14, 0.092, SKIN],
-  [0.55, 0.158, 0.1, SKIN, 0.008], [0.75, 0.18, 0.112, SKIN, 0.016], [0.92, 0.185, 0.1, SKIN, 0.01], [1.04, 0.15, 0.075, SKIN],
-  [1.12, 0.085, 0.058, SKIN], [1.2, 0.055, 0.052, SKIN], [1.36, 0.05, 0.05, SKIN], [1.4, 0.01, 0.01, SKIN],
-], 18);
-
-function blob(color: THREE.Color, sx: number, sy: number, sz: number, phi = Math.PI): THREE.BufferGeometry {
-  const g = new THREE.SphereGeometry(1, 18, 14, 0, Math.PI * 2, 0, phi).scale(sx, sy, sz);
-  const n = g.attributes.position.count;
-  g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [color.r, color.g, color.b]).flat(), 3));
-  return g;
-}
-
 /** Shortboard: pointed nose, squash tail, rocker. Nose is +Z, deck at y = 0.09. */
 function boardGeometry(): THREE.BufferGeometry {
   const position: number[] = [], color: number[] = [], index: number[] = [];
-  const ROWS = 44, SIDES = 20, LENGTH = 1.95;
+  const ROWS = 96, SIDES = 32, LENGTH = 1.95;
   for (let j = 0; j <= ROWS; j++) {
     const u = j / ROWS;
     const z = (u - 0.5) * LENGTH;
@@ -93,14 +51,7 @@ function boardGeometry(): THREE.BufferGeometry {
       const x = Math.cos(a) * width;
       const y = 0.055 + rocker + Math.sin(a) * thick;
       position.push(x, y, z);
-      const deck = Math.sin(a) > 0;
-      const slant = u + Math.abs(x) * 0.35;
-      let c = WHITE;
-      if (slant > 0.8) c = SHORTS;
-      else if (slant > 0.765) c = TEAL;
-      else if (deck && u < 0.21 && u > 0.05 && Math.abs(x) < 0.17) c = DARK; // grip pad
-      else if (!deck && u < 0.4) c = TEAL;
-      color.push(c.r, c.g, c.b);
+      color.push(-1, -1, -1); // painted in the shader
     }
   }
   for (let j = 0; j < ROWS; j++) {
@@ -112,144 +63,170 @@ function boardGeometry(): THREE.BufferGeometry {
   return finish(position, color, index);
 }
 
-/** Jointed figure and board. The rigged character replaces the figure in M5. */
+/**
+ * The sculpted body from `public/world/rider.bin` (see tools/bake/rider.mjs), bent
+ * by the bones of `rig/skeleton.ts`, and the board.
+ */
 export class RiderMesh {
   readonly group = new THREE.Group();
-  private readonly material: THREE.ShaderMaterial;
+  private readonly bones = new Float32Array(BONES.length * 16);
+  private readonly shared: Record<string, THREE.IUniform>;
   private readonly board = new THREE.Group();
-  private readonly limbs: THREE.Mesh[] = [];
-  private readonly torso: THREE.Mesh;
-  private readonly head = new THREE.Group();
-  private readonly hands: THREE.Mesh[] = [];
-  private readonly feet: THREE.Mesh[] = [];
-  private readonly a = new THREE.Vector3();
-  private readonly b = new THREE.Vector3();
-  private readonly axis = new THREE.Vector3();
   private readonly basis = new THREE.Matrix4();
 
-  constructor(sky: SkyUniforms) {
-    this.material = new THREE.ShaderMaterial({
-      uniforms: { ...sky, uSunShare: { value: 1 }, uEye: { value: new THREE.Vector3() } },
-      side: THREE.DoubleSide,
+  constructor(private readonly sky: SkyUniforms) {
+    this.shared = { uSunShare: { value: 1 }, uEye: { value: new THREE.Vector3() }, uTime: { value: 0 }, uBones: { value: this.bones } };
+    const material = this.material(false);
+    this.board.add(new THREE.Mesh(boardGeometry(), material));
+    for (const x of [-0.13, 0, 0.13]) {
+      const g = loft([[0, 0.006, 0.06, TEAL], [0.06, 0.005, 0.05, TEAL, -0.02], [0.11, 0.003, 0.03, TEAL, -0.05], [0.13, 0.001, 0.008, TEAL, -0.075]], 8);
+      const fin = new THREE.Mesh(g, material);
+      fin.scale.y = -1;
+      fin.position.set(x, 0.035, x === 0 ? -0.84 : -0.68);
+      this.board.add(fin);
+    }
+    this.group.add(this.board);
+    this.group.traverse((o) => (o.frustumCulled = false));
+  }
+
+  async load(url: string): Promise<void> {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: ${response.status}`);
+    const data = await response.arrayBuffer();
+    const [count, indices] = new Uint32Array(data, 0, 2);
+    const g = new THREE.BufferGeometry();
+    let at = 8;
+    const add = (name: string, array: THREE.TypedArray, normalized: boolean) => {
+      g.setAttribute(name, new THREE.BufferAttribute(array, 4, normalized));
+      at += array.byteLength;
+    };
+    add('aPlace', new Int16Array(data, at, count * 4), false);
+    add('aFacing', new Int8Array(data, at, count * 4), true);
+    add('color', new Uint8Array(data, at, count * 4), true);
+    add('aBone', new Uint8Array(data, at, count * 4), false);
+    add('aWeight', new Uint8Array(data, at, count * 4), true);
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(data, at, indices), 1));
+    // Three only draws what has a position; the shader reads aPlace instead.
+    g.setAttribute('position', g.attributes.aPlace);
+    const mesh = new THREE.Mesh(g, this.material(true));
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+  }
+
+  private material(body: boolean): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
+      uniforms: { ...this.sky, ...this.shared },
+      defines: body ? { BODY: 1, BONES: BONES.length } : {},
+      side: body ? THREE.FrontSide : THREE.DoubleSide,
       vertexShader: /* glsl */ `
-        attribute vec3 color;
-        varying vec3 vColor;
+        varying vec4 vColor; // a = soft shading in creases
         varying vec3 vN;
         varying vec3 vPos;
+        varying float vKind;
+        varying vec3 vBoard;
+        #ifdef BODY
+          attribute vec4 color;
+          attribute vec4 aPlace;
+          attribute vec4 aFacing;
+          attribute vec4 aBone;
+          attribute vec4 aWeight;
+          uniform mat4 uBones[BONES];
+          uniform float uTime;
+        #else
+          attribute vec3 color;
+        #endif
         void main() {
-          vColor = color;
-          vN = (vec4(normalMatrix * normal, 0.0) * viewMatrix).xyz;
-          vec4 p = modelMatrix * vec4(position, 1.0);
-          vPos = p.xyz;
-          gl_Position = projectionMatrix * viewMatrix * p;
+          #ifdef BODY
+            // aPlace.w and aFacing.w carry the flutter and the kind of surface.
+            vec4 raw = aPlace;
+            mat4 bend = uBones[int(aBone.x)] * aWeight.x + uBones[int(aBone.y)] * aWeight.y
+              + uBones[int(aBone.z)] * aWeight.z + uBones[int(aBone.w)] * aWeight.w;
+            vec3 p = raw.xyz / 16000.0;
+            float flutter = raw.w / 32767.0;
+            p += aFacing.xyz * flutter * 0.011 * (sin(uTime * 31.0 + p.y * 45.0 + p.x * 24.0) + 0.6 * sin(uTime * 47.0 + p.z * 60.0));
+            vec4 world = bend * vec4(p, 1.0);
+            vN = mat3(bend) * aFacing.xyz;
+            vColor = vec4(color.rgb * color.rgb, color.a);
+            vKind = aFacing.w;
+          #else
+            vec4 world = modelMatrix * vec4(position, 1.0);
+            vN = (vec4(normalMatrix * normal, 0.0) * viewMatrix).xyz;
+            vColor = vec4(color, 1.0);
+            vKind = 1.0;
+            vBoard = position;
+          #endif
+          vPos = world.xyz;
+          gl_Position = projectionMatrix * viewMatrix * world;
         }`,
       fragmentShader: /* glsl */ `
-        varying vec3 vColor;
+        varying vec4 vColor;
         varying vec3 vN;
         varying vec3 vPos;
+        varying float vKind; // 0 cloth and hair, 0.5 skin, 1 glass
+        varying vec3 vBoard;
         uniform float uSunShare;
         uniform vec3 uEye;
         ${SKY_GLSL}
+        #ifndef BODY
+          /** Red nose, teal line, grip pad and a teal tail underneath, with smooth edges. */
+          vec3 paint(vec3 p) {
+            float u = p.z / 1.95 + 0.5, x = abs(p.x), e = fwidth(u) + 1e-4;
+            #define OVER(a, b) smoothstep((b) - e, (b) + e, a)
+            vec3 red = vec3(0.76, 0.067, 0.028), teal = vec3(0.005, 0.21, 0.262), white = vec3(0.93, 0.89, 0.82);
+            float slant = u + x * 0.35;
+            vec3 c = white;
+            float deck = step(0.055 + 0.27 * pow(max(0.0, u - 0.42), 2.0), p.y);
+            c = mix(c, teal, (1.0 - deck) * (1.0 - OVER(u + x * 0.25, 0.42)));
+            c = mix(c, red, (1.0 - deck) * (1.0 - OVER(abs(u + x * 0.25 - 0.46), 0.012)));
+            c = mix(c, vec3(0.25), deck * (1.0 - OVER(x, 0.0025))); // stringer
+            float pad = deck * OVER(u, 0.05) * (1.0 - OVER(u, 0.21)) * (1.0 - OVER(x, 0.17));
+            c = mix(c, vec3(0.016, 0.021, 0.025) * (0.7 + 0.6 * step(0.5, fract(u * 60.0))), pad);
+            c = mix(c, teal, OVER(slant, 0.765));
+            return mix(c, red, OVER(slant, 0.8));
+          }
+        #endif
         void main() {
+          vec3 base = vColor.rgb;
+          #ifndef BODY
+            if (base.r < 0.0) base = paint(vBoard);
+          #endif
           vec3 V = normalize(uEye - vPos);
           vec3 N = normalize(vN);
-          if (dot(N, V) < 0.0) N = -N;
+          if (!gl_FrontFacing && dot(N, V) < 0.0) N = -N;
           float sun = dot(N, uSunDir);
+          float skin = 1.0 - abs(vKind * 2.0 - 1.0);
           // Light bleeds a little past the edge of the shadow, redder than it came in.
-          vec3 wrap = max((vec3(sun) + vec3(0.28, 0.12, 0.08)) / vec3(1.28, 1.12, 1.08), 0.0);
+          vec3 wide = mix(vec3(0.1), vec3(0.32, 0.13, 0.08), skin);
+          vec3 wrap = max((vec3(sun) + wide) / (1.0 + wide), 0.0) * mix(1.0, vColor.a, 0.45);
           vec3 around = mix(vec3(0.05, 0.3, 0.32), vec3(0.42, 0.56, 0.78), 0.5 + 0.5 * N.y);
-          vec3 c = vColor * (uSunColor * 2.5 * wrap * uSunShare + around * (0.45 + 0.35 * uSunShare));
+          vec3 c = base * (uSunColor * 2.5 * wrap * uSunShare + around * (0.72 + 0.12 * uSunShare) * vColor.a);
+          // Low sun shows through ears, fingers and hair and draws a rim.
+          float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * max(dot(-V, uSunDir), 0.0);
+          c += base * uSunColor * rim * 1.6 * uSunShare * step(vKind, 0.9);
           // Wet skin and a glassed board.
-          float fresnel = 0.03 + 0.5 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
+          float wet = mix(0.35, 1.0, smoothstep(0.1, 0.5, vKind));
+          float fresnel = (0.03 + 0.5 * pow(1.0 - max(dot(N, V), 0.0), 4.0)) * wet * vColor.a;
           vec3 R = reflect(-V, N);
           c += skyColor(vec3(R.x, abs(R.y), R.z)) * fresnel * (0.35 + 0.65 * uSunShare);
-          c += uSunColor * pow(max(dot(N, normalize(V + uSunDir)), 0.0), 60.0) * 1.3 * uSunShare;
+          c += uSunColor * pow(max(dot(N, normalize(V + uSunDir)), 0.0), 60.0) * 1.3 * uSunShare * wet;
           // Alpha 0 tells the post pass not to blur the rider with the background.
           gl_FragColor = vec4(c, 0.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
     });
-    const mesh = (g: THREE.BufferGeometry) => new THREE.Mesh(g, this.material);
-    for (const [, , g] of LIMBS) this.limbs.push(mesh(g));
-    this.torso = mesh(TORSO);
-    for (let i = 0; i < 2; i++) {
-      this.hands.push(mesh(blob(SKIN, 0.04, 0.085, 0.022)));
-      this.feet.push(mesh(blob(SKIN, 0.045, 0.035, 0.125)));
-    }
-    const nose = mesh(blob(SKIN, 0.014, 0.022, 0.02));
-    nose.position.set(0, -0.012, 0.102);
-    const jaw = mesh(blob(SKIN, 0.062, 0.06, 0.07));
-    jaw.position.set(0, -0.062, 0.026);
-    const hair = mesh(blob(HAIR, 0.094, 0.122, 0.112, Math.PI * 0.56));
-    hair.position.set(0, 0.008, -0.008);
-    hair.rotation.x = -0.38;
-    this.head.add(mesh(blob(SKIN, 0.084, 0.112, 0.1)), jaw, nose, hair);
-    this.group.add(...this.limbs, this.torso, ...this.hands, ...this.feet, this.head, this.board);
-
-    this.board.add(mesh(boardGeometry()));
-    for (const x of [-0.13, 0, 0.13]) {
-      const g = loft([[0, 0.006, 0.06, TEAL], [0.06, 0.005, 0.05, TEAL, -0.02], [0.11, 0.003, 0.03, TEAL, -0.05], [0.13, 0.001, 0.008, TEAL, -0.075]], 8);
-      const fin = mesh(g);
-      fin.scale.y = -1;
-      fin.position.set(x, 0.035, x === 0 ? -0.84 : -0.68);
-      this.board.add(fin);
-    }
-    this.group.traverse((o) => (o.frustumCulled = false));
   }
 
   /**
    * `sun` is the share of sunlight at the rider. `casters` receives the ends of
    * the board and of the body for their shadow on the water.
    */
-  update(surfer: SurferController, pose: SurferPose, originX: number, sun: number, eye: THREE.Vector3, casters: THREE.Vector3[]): void {
-    this.material.uniforms.uSunShare.value = sun;
-    this.material.uniforms.uEye.value.copy(eye);
-    const doll = surfer.ragdoll;
-    let joints: Joints;
-    let frame: Frame;
-    if (doll) {
-      joints = Object.fromEntries(JOINTS.map((j) => [j, doll.joints[j].p])) as Joints;
-      frame = doll.board();
-    } else {
-      frame = bankedFrame(pose);
-      joints = toWorld(surfer.joints, frame);
-    }
-    this.place(joints, frame, originX);
-    const f = frame.forward;
-    casters[0].copy(this.board.position).add(this.a.set(f.x, f.y, f.z).multiplyScalar(-0.75));
-    casters[1].copy(this.board.position).add(this.a.set(f.x, f.y, f.z).multiplyScalar(0.75));
-    casters[2].lerpVectors(this.feet[0].position, this.feet[1].position, 0.5);
-    casters[3].copy(this.head.position);
-  }
-
-  private place(j: Joints, f: Frame, originX: number): void {
-    const set = (v: THREE.Vector3, p: Vec3) => v.set(p.x - originX, p.y, p.z);
-    LIMBS.forEach(([from, to], i) => {
-      set(this.a, j[from]);
-      set(this.b, j[to]);
-      this.stretch(this.limbs[i]);
-    });
-    const middle = (p: Vec3, q: Vec3) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, z: (p.z + q.z) / 2 });
-    set(this.a, middle(j.hipL, j.hipR));
-    set(this.b, middle(j.shoulderL, j.shoulderR));
-    const long = this.b.clone().sub(this.a);
-    const length = long.length() || 1;
-    long.divideScalar(length);
-    const across = new THREE.Vector3(j.shoulderL.x - j.shoulderR.x, j.shoulderL.y - j.shoulderR.y, j.shoulderL.z - j.shoulderR.z);
-    across.addScaledVector(long, -across.dot(long)).normalize();
-    const front = new THREE.Vector3().crossVectors(across, long);
-    this.torso.position.copy(this.a);
-    this.torso.quaternion.setFromRotationMatrix(this.basis.makeBasis(across, long, front));
-    this.torso.scale.set(1, length, 1);
-
-    // The head looks where the board goes, but never further than a neck can turn.
-    const ahead = new THREE.Vector3(f.forward.x, f.forward.y, f.forward.z).lerp(front, 0.35);
-    set(this.b, j.head);
-    const up = this.b.clone().sub(this.torso.position).normalize().lerp(new THREE.Vector3(f.normal.x, f.normal.y, f.normal.z), 0.6).normalize();
-    ahead.addScaledVector(up, -ahead.dot(up)).normalize();
-    this.head.position.copy(this.b);
-    this.head.quaternion.setFromRotationMatrix(this.basis.makeBasis(new THREE.Vector3().crossVectors(up, ahead), up, ahead));
+  update(figure: Figure, originX: number, time: number, sun: number, eye: THREE.Vector3, casters: THREE.Vector3[]): void {
+    this.shared.uSunShare.value = sun;
+    this.shared.uTime.value = time % 1000;
+    this.shared.uEye.value.copy(eye);
+    const { joints: j, board: f } = figure;
+    skinMatrices(j, originX, this.bones);
 
     const side = cross(f.normal, f.forward);
     this.basis.makeBasis(
@@ -258,36 +235,11 @@ export class RiderMesh {
       new THREE.Vector3(f.forward.x, f.forward.y, f.forward.z),
     );
     this.board.quaternion.setFromRotationMatrix(this.basis);
-    set(this.board.position, f.position);
-
-    // Hands continue the forearms; feet point across the board.
-    for (const [i, elbow, hand] of [[0, 'elbowL', 'handL'], [1, 'elbowR', 'handR']] as const) {
-      set(this.a, j[elbow]);
-      set(this.b, j[hand]);
-      this.axis.subVectors(this.b, this.a).normalize();
-      this.hands[i].position.copy(this.b).addScaledVector(this.axis, 0.06);
-      this.hands[i].quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), this.axis);
+    this.board.position.set(f.position.x - originX, f.position.y, f.position.z);
+    for (const [i, d] of [[0, -0.75], [1, 0.75]]) {
+      casters[i].copy(this.board.position).add(new THREE.Vector3(f.forward.x, f.forward.y, f.forward.z).multiplyScalar(d));
     }
-    for (const [i, knee, foot, turn] of [[0, 'kneeL', 'footL', 0.55], [1, 'kneeR', 'footR', 0.05]] as const) {
-      set(this.a, j[knee]);
-      set(this.b, j[foot]);
-      const shin = this.axis.subVectors(this.a, this.b).normalize();
-      const toes = new THREE.Vector3(side.x, side.y, side.z).addScaledVector(this.a.set(f.forward.x, f.forward.y, f.forward.z), turn);
-      // On the board the sole lies on the deck; in a fall the foot hangs from the shin.
-      const sole = new THREE.Vector3(f.normal.x, f.normal.y, f.normal.z);
-      if (sole.dot(shin) < 0.2) sole.copy(shin);
-      toes.addScaledVector(sole, -toes.dot(sole)).normalize();
-      this.feet[i].quaternion.setFromRotationMatrix(this.basis.makeBasis(new THREE.Vector3().crossVectors(sole, toes), sole, toes));
-      this.feet[i].position.copy(this.b).addScaledVector(toes, 0.05);
-    }
-  }
-
-  /** Lays a limb of unit length from point a to point b. */
-  private stretch(m: THREE.Mesh): void {
-    this.axis.subVectors(this.b, this.a);
-    const len = this.axis.length() || 1e-3;
-    m.position.copy(this.a);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), this.axis.divideScalar(len));
-    m.scale.set(1, len, 1);
+    casters[2].set((j.footL.x + j.footR.x) / 2 - originX, (j.footL.y + j.footR.y) / 2, (j.footL.z + j.footR.z) / 2);
+    casters[3].set(j.head.x - originX, j.head.y, j.head.z);
   }
 }

@@ -22,7 +22,10 @@ test('keyboard: start screen, take-off, restart', async ({ page }) => {
   await page.waitForFunction(() => window.__game.rider().lean > 0.6);
   await page.waitForFunction(() => window.__game.rider().mode === 'air', null, { timeout: 5000 });
   await page.keyboard.up('KeyD');
-  await page.waitForFunction(() => window.__game.score() > 0, null, { timeout: 8000 });
+  await page.waitForTimeout(150);
+  await page.keyboard.press('KeyK', { delay: 80 });
+  // Air 80 points; only the board spin brings more.
+  await page.waitForFunction(() => window.__game.score() > 300, null, { timeout: 8000 });
   await page.keyboard.down('ArrowLeft');
   await page.waitForFunction(() => window.__game.rider().lean < -0.6);
   await page.keyboard.up('ArrowLeft');

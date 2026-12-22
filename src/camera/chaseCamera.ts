@@ -4,8 +4,11 @@ import type { SurferPose } from '../surfer/controller';
 import type { Pose } from './debugCameras';
 
 export const chaseConfig = {
-  distance: 8.8,
-  height: 2.3,
+  distance: 7.2,
+  height: 2,
+  /** In the air the camera comes closer and round to the shore side, to show the trick. */
+  airDistance: 5.6,
+  airTurn: 0.6,
   lookAhead: 7,
   lookUp: 1.6,
   turnLag: 3.2,
@@ -32,6 +35,8 @@ export class ChaseCamera {
   private fov = chaseConfig.fov;
   private roll = 0;
   private orbit = 0;
+  /** 0 on the water, 1 in the middle of a jump */
+  private show = 0;
   private ready = false;
 
   reset(): void {
@@ -54,7 +59,8 @@ export class ChaseCamera {
     this.orbit = clamp(this.orbit * Math.exp(-1.5 * dt) - lookX, -1.4, 1.4);
 
     const focus = addScaled(surfer.position, this.up, 0.9);
-    const base = turned(this.direction, this.orbit);
+    this.show += (surfer.air - this.show) * ease(surfer.air > this.show ? 2.2 : 3.2);
+    const base = turned(this.direction, this.orbit + c.airTurn * this.show);
     this.chooseArm(focus, base, field, t, ease);
     const view = turned(base, this.swing);
 
@@ -111,8 +117,9 @@ export class ChaseCamera {
 
   private arm(focus: Vec3, view: Vec3, pitch: number, reach: number): Vec3 {
     const c = chaseConfig;
-    const back = addScaled(focus, view, -c.distance * Math.cos(pitch) * reach);
-    return addScaled(back, this.up, (c.distance * Math.sin(pitch) + c.height) * reach);
+    const distance = c.distance + (c.airDistance - c.distance) * this.show;
+    const back = addScaled(focus, view, -distance * Math.cos(pitch) * reach);
+    return addScaled(back, this.up, (distance * Math.sin(pitch) + c.height * (1 - 0.45 * this.show)) * reach);
   }
 
   /** Smallest gap between the arm and the water beyond the required clearance. */

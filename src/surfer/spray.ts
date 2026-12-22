@@ -89,12 +89,24 @@ export class Spray {
     }
   }
 
+  /** Take-off tears a tall ragged sheet of water off the lip behind the board. */
+  private curtain(s: SurferController): void {
+    const { position: p, forward: f, velocity: v } = s.pose;
+    for (let i = 0; i < 230; i++) {
+      const behind = this.random(), up = this.random() ** 1.5, share = 0.35 + 0.5 * this.random();
+      const from = v3(p.x - f.x * behind * 3.2, p.y - f.y * behind * 2.2, p.z - f.z * behind * 3.2);
+      const speed = v3(v.x * share, 1 + v.y * share + up * 5 * (1 - 0.6 * behind), v.z * share);
+      if (i % 9) this.emit(from, speed, 2.4, 0.05, 1);
+      else this.emit(from, scale(speed, 0.85), 2.8, 0.42, 0.9);
+    }
+  }
+
   onEvent(e: SurferEvent, s: SurferController): void {
     const p = s.pose.position;
     const base = scale(s.pose.velocity, 0.55);
     if (e.type === 'land') this.burst(p, base, e.quality === 'sketchy' ? 260 : 170, 5);
     else if (e.type === 'wipeout') this.burst(p, base, 420, 7);
-    else if (e.type === 'launch') this.burst(p, scale(s.pose.velocity, 0.7), 90, 2.5);
+    else if (e.type === 'launch') this.curtain(s);
   }
 
   /** Rail spray; call once per physics step. */
@@ -107,12 +119,17 @@ export class Spray {
         this.owed--;
         // Leaning right digs the right rail and throws water out to the left.
         const from = addScaled(addScaled(s.pose.position, s.pose.forward, -0.7 + this.random() * 0.7), right, 0.2 * Math.sign(lean));
-        const power = 1.5 + 5 * Math.abs(lean);
+        const power = (1.5 + 5 * Math.abs(lean)) * (0.35 + 0.9 * this.random());
         const v = addScaled(addScaled(scale(s.pose.velocity, 0.5), right, -Math.sign(lean) * power * 0.7), s.pose.normal, power * 0.75);
-        // Most of it is drops; every fourth sprite is the mist they turn into.
-        if (this.random() < 0.26) this.emit(from, scale(v, 0.8), 0.9, 0.3 + 0.35 * Math.abs(lean), 1.25);
+        // Most of it is drops; every eighth sprite is the mist they turn into.
+        if (this.random() < 0.13) this.emit(from, scale(v, 0.8), 1.5, 0.26 + 0.24 * Math.abs(lean), 1.05);
         else this.emit(from, v, 1.5, 0.045, 0.65);
       }
+    }
+    const hand = s.waterHand;
+    if (hand) {
+      // Fingers cutting the water throw a thin fan.
+      for (let i = 0; i < 2; i++) this.emit(hand, addScaled(scale(s.pose.velocity, 0.55), s.pose.normal, 0.8 + 2.4 * this.random()), 1.1, i ? 0.035 : 0.06, 0.4);
     }
     if (s.ragdoll) {
       // White water boiling around a fallen rider.

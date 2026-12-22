@@ -2,7 +2,9 @@ import { addScaled, clamp, cross, dot, length, lerp, normalize, scale, sub, tang
 import type { SurfaceSample, Vec3, WaveField } from '../ocean/waveField';
 import type { SurferConfig } from './config';
 import { Ragdoll } from './ragdoll';
-import { easeJoints, poseRider, toWorld, type Frame, type Joints } from './rider';
+import { Animator, type Figure, type GrabKind } from './rig/animator';
+import type { BoardTrick } from './rig/boardPath';
+import { riderBasis, type Frame } from './rig/skeleton';
 
 export interface RideInput {
   /** -1..1, right positive. On water: up or down the face. In the air: spin. */
@@ -11,6 +13,10 @@ export interface RideInput {
   trim: number;
   /** On water: hold to compress, release to push off. In the air: grab. */
   pump: boolean;
+  /** In the air: kick the board round under the feet. */
+  kick?: boolean;
+  /** In the air: hold the board out in one hand; let go to bring it back. */
+  hold?: boolean;
 }
 
 export type RideMode = 'ride' | 'air' | 'wipeout' | 'recover';
@@ -19,10 +25,11 @@ export type LandingQuality = 'perfect' | 'clean' | 'sketchy';
 
 export type SurferEvent =
   | { type: 'launch'; speed: number }
-  | { type: 'land'; quality: LandingQuality; spin: number; flip: number; grab: number; air: number }
+  | { type: 'land'; quality: LandingQuality; spin: number; flip: number; grab: number; grabKind: GrabKind; kicks: number; hold: number; air: number }
   | { type: 'wipeout'; reason: RecoverReason }
   | { type: 'recover'; reason: RecoverReason }
   | { type: 'spawn' }
+  | { type: 'board'; kind: BoardTrick }
   | { type: 'pump'; power: number }
   | { type: 'barrel'; seconds: number };
 
@@ -37,6 +44,11 @@ export interface SurferPose {
   /** 0 on water, 1 in the air */
   air: number;
   grab: number;
+  /** From the ballistic point to the board while the body turns about its middle. */
+  offset: Vec3;
+  /** What is left of a crooked landing: added to `forward` and `normal`, fades at once. */
+  slantForward: Vec3;
+  slantNormal: Vec3;
 }
 
 const clonePose = (p: SurferPose): SurferPose => ({
@@ -45,15 +57,22 @@ const clonePose = (p: SurferPose): SurferPose => ({
   forward: { ...p.forward },
   normal: { ...p.normal },
   velocity: { ...p.velocity },
+  offset: { ...p.offset },
+  slantForward: { ...p.slantForward },
+  slantNormal: { ...p.slantNormal },
 });
 
 const TURN = Math.PI * 2;
 const nearestTurn = (angle: number, part: number) => Math.round(angle / part) * part;
+/** Height of the body's middle above the deck; flips turn about it. */
+const MIDDLE = 0.8;
 const towards = (v: number, target: number, step: number) => v + clamp(target - v, -step, step);
 
 /** Where board and rider are drawn: the pose banked into the turn. */
 export function bankedFrame(p: SurferPose): Frame {
-  return { position: p.position, forward: p.forward, normal: rotate(p.normal, p.forward, p.lean * 0.5 * (1 - p.air)) };
+  const forward = normalize(addScaled(p.forward, p.slantForward, 1));
+  const normal = normalize(tangential(addScaled(p.normal, p.slantNormal, 1), forward));
+  return { position: addScaled(p.position, p.offset, 1), forward, normal: rotate(normal, forward, p.lean * 0.5 * (1 - p.air)) };
 }
 
 /** Rotates `a` about the unit axis `k`. */
@@ -97,9 +116,23 @@ export class SurferController {
   ragdoll: Ragdoll | null = null;
   readonly events: SurferEvent[] = [];
   surface!: SurfaceSample;
-  pose: SurferPose = { position: v3(), forward: v3(-1), normal: v3(0, 1), velocity: v3(), lean: 0, crouch: 0, air: 0, grab: 0 };
+  pose: SurferPose = { position: v3(), forward: v3(-1), normal: v3(0, 1), velocity: v3(), lean: 0, crouch: 0, air: 0, grab: 0, offset: v3(), slantForward: v3(), slantNormal: v3() };
   previous: SurferPose = clonePose(this.pose);
-  joints!: Joints;
+  /** Board trick in progress and how far it is, see `boardOffset`. */
+  boardTrick: BoardTrick | null = null;
+  boardP = 0;
+  private readonly animator = new Animator();
+  private kicks = 0;
+  private holdTime = 0;
+  private grabKind: GrabKind | null = null;
+  private lastGrab: GrabKind = 'indy';
+  /** Seconds until touch-down */
+  private airLeft = 1;
+  /** Speed of the rotations as a share of the full trick speed. */
+  private spinShare = 0;
+  private flipShare = 0;
+  private push = v3();
+  private turn = v3();
   private timer = 0;
   private cooldown = 0;
   /** Seconds spent off the face, where nothing pushes the board any more. */
@@ -111,10 +144,10 @@ export class SurferController {
   private spinReady = false;
   private flipReady = false;
   private grabReady = false;
+  private kickReady = false;
+  private holdReady = false;
   /** Board turned backwards after an odd half spin; slides back round. */
   private revert = 0;
-  private time = 0;
-
   constructor(
     private readonly field: WaveField,
     public config: SurferConfig,
@@ -159,9 +192,12 @@ export class SurferController {
       normal: { ...n },
       forward: normalize(tangential(v3(this.side, 0, 0.4), n)),
       velocity: v3(this.side * this.along, 0, o.waveSpeed),
-      lean: 0, crouch: 0, air: 0, grab: 0,
+      lean: 0, crouch: 0, air: 0, grab: 0, offset: v3(), slantForward: v3(), slantNormal: v3(),
     };
-    this.joints = poseRider({ ...this.pose, time: this.time });
+    this.boardTrick = null;
+    this.push = v3();
+    this.turn = v3();
+    this.animator.start();
     this.previous = clonePose(this.pose);
     this.events.push({ type: 'spawn' });
   }
@@ -183,7 +219,10 @@ export class SurferController {
     const p = this.pose;
     const right = cross(p.normal, p.forward);
     const spin = addScaled(scale(right, this.mode === 'air' ? 4 : 3), p.normal, this.mode === 'air' ? 2 : 1);
-    this.ragdoll = new Ragdoll(toWorld(this.joints, bankedFrame(p)), p, p.velocity, spin);
+    const { joints, board } = this.figure(p, 1);
+    this.ragdoll = new Ragdoll(joints, board, p.velocity, spin);
+    this.boardTrick = null;
+    p.offset = v3();
     this.mode = 'wipeout';
     this.lastRecover = reason;
     this.recoverCount++;
@@ -194,7 +233,6 @@ export class SurferController {
   /** Advances to time `t` (the end of the step). */
   step(input: RideInput, t: number, dt: number): void {
     this.previous = clonePose(this.pose);
-    this.time += dt;
     switch (this.mode) {
       case 'ride': this.ride(input, t, dt); break;
       case 'air': this.fly(input, t, dt); break;
@@ -206,8 +244,48 @@ export class SurferController {
         else this.slide(t, dt);
     }
     if (this.mode === 'ride' || this.mode === 'air') {
-      this.joints = easeJoints(this.joints, poseRider({ ...this.pose, time: this.time }), 1 - Math.exp(-13 * dt));
+      this.animate(dt);
     }
+  }
+
+  private animate(dt: number): void {
+    const p = this.pose, before = this.previous;
+    const basis = riderBasis(p), old = riderBasis(before);
+    const local = (a: Vec3) => v3(dot(a, basis[0]), dot(a, basis[1]), dot(a, basis[2]));
+    const k = 1 - Math.exp(-14 * dt);
+    this.push = lerp(this.push, local(scale(sub(p.velocity, before.velocity), 1 / dt)), k);
+    // Half the sum of the cross products is the rotation between two sets of axes.
+    let turn = v3();
+    for (let i = 0; i < 3; i++) turn = addScaled(turn, cross(old[i], basis[i]), 0.5 / dt);
+    this.turn = lerp(this.turn, local(turn), k);
+    const s = this.surface;
+    this.animator.step({
+      air: this.mode === 'air',
+      lean: p.lean * -this.side,
+      charge: this.charge,
+      speed: this.speed,
+      climb: this.climb,
+      barrel: this.inBarrel ? clamp((0.9 - s.breakDistance) / 1.2, 0, 1) : 0,
+      airTime: this.airTime,
+      left: this.airLeft,
+      spin: this.spinShare,
+      flip: this.flipShare,
+      grab: this.grabKind,
+      board: this.boardTrick,
+      boardP: this.boardP,
+      push: this.push,
+      turn: this.turn,
+    }, dt);
+  }
+
+  /** The rear hand, while it cuts the water. */
+  get waterHand(): Vec3 | null {
+    return this.mode === 'ride' && this.animator.dragging ? this.figure(this.pose, 1).joints.tipR : null;
+  }
+
+  /** Everything to draw, `alpha` of the way through the last step. */
+  figure(pose: SurferPose, alpha: number, dt = 0): Figure {
+    return this.ragdoll ? this.ragdoll.figure(alpha * dt) : this.animator.figure(bankedFrame(pose), alpha);
   }
 
   // ---- On the water ----
@@ -290,7 +368,10 @@ export class SurferController {
   }
 
   private endBarrel(made: boolean): void {
-    if (made && this.barrelTime > 0.4) this.events.push({ type: 'barrel', seconds: this.barrelTime });
+    if (made && this.barrelTime > 0.4) {
+      this.events.push({ type: 'barrel', seconds: this.barrelTime });
+      if (this.mode === 'ride') this.animator.cheer(this.barrelTime > 2.5);
+    }
     this.barrelTime = 0;
   }
 
@@ -322,11 +403,19 @@ export class SurferController {
     );
     this.revert = towards(this.revert, 0, 7 * dt);
     const wanted = rotate(normalize(tangential(run, n)), n, this.revert);
-    pose.forward = normalize(tangential(lerp(pose.forward, wanted, this.revert === 0 ? 1 - Math.exp(-this.config.headingRate * dt) : 1), n));
+    // Turn on the surface by the angle between them, which also works for a U-turn.
+    const nose = normalize(tangential(pose.forward, n));
+    const angle = Math.atan2(dot(cross(nose, wanted), n), dot(nose, wanted));
+    const turn = clamp(angle * (1 - Math.exp(-this.config.headingRate * dt)), -9 * dt, 9 * dt);
+    pose.forward = normalize(tangential(rotate(nose, n, turn), n));
     pose.normal = { ...n };
     pose.position = { ...next.position };
     pose.air = Math.max(0, pose.air - 6 * dt);
     pose.grab = Math.max(0, pose.grab - 8 * dt);
+    const settle = Math.exp(-14 * dt);
+    pose.offset = scale(pose.offset, settle);
+    pose.slantForward = scale(pose.slantForward, settle);
+    pose.slantNormal = scale(pose.slantNormal, settle);
     this.surface = next;
   }
 
@@ -352,6 +441,13 @@ export class SurferController {
     this.spinReady = false;
     this.flipReady = false;
     this.grabReady = false;
+    this.kickReady = false;
+    this.holdReady = false;
+    this.kicks = 0;
+    this.holdTime = 0;
+    this.boardTrick = null;
+    this.grabKind = null;
+    this.airLeft = 2;
     this.endBarrel(true);
     this.events.push({ type: 'launch', speed: up });
   }
@@ -366,6 +462,8 @@ export class SurferController {
     if (Math.abs(lean) < 0.2) this.spinReady = true;
     if (Math.abs(trim) < 0.2) this.flipReady = true;
     if (!input.pump) this.grabReady = true;
+    if (!input.kick) this.kickReady = true;
+    if (!input.hold) this.holdReady = true;
 
     const v = pose.velocity;
     v.y -= c.airGravity * dt;
@@ -373,6 +471,7 @@ export class SurferController {
     const wave = this.field.wave(this.surface.waveIndex, t);
     const height = Math.max(0.2, pose.position.y - 2.8);
     const left = Math.max(0.12, (v.y + Math.sqrt(Math.max(0, v.y * v.y + 2 * c.airGravity * height))) / c.airGravity);
+    this.airLeft = left;
     const landX = pose.position.x + v.x * left;
     const spot = this.field.sample(landX, this.field.restZ(landX, wave.index, c.landXi, t + left), t + left);
     const pull = 1 - Math.exp(-(this.airTime < 0.3 ? 1 : 5) * dt);
@@ -385,11 +484,21 @@ export class SurferController {
     // Tricks. Letting go finishes the rotation at the nearest clean angle.
     const spinning = this.spinReady && Math.abs(lean) > 0.2;
     const flipping = this.flipReady && Math.abs(trim) > 0.2;
+    const spun = this.spin, flipped = this.flip;
     if (spinning) this.spin += lean * c.spinRate * dt;
     else this.spin = towards(this.spin, nearestTurn(this.spin, Math.PI), c.alignRate * dt);
     if (flipping) this.flip += trim * c.flipRate * dt;
     else this.flip = towards(this.flip, nearestTurn(this.flip, TURN), c.alignRate * dt);
-    const grabbing = this.grabReady && input.pump;
+    const ease = 1 - Math.exp(-12 * dt);
+    this.spinShare += (clamp((this.spin - spun) / (c.spinRate * dt), -1, 1) - this.spinShare) * ease;
+    this.flipShare += (clamp((this.flip - flipped) / (c.flipRate * dt), -1, 1) - this.flipShare) * ease;
+    this.moveBoard(input, left, dt);
+    const grabbing = this.grabReady && input.pump && !this.boardTrick;
+    // The direction held when the hand goes down picks the grab.
+    if (grabbing && !this.grabKind) {
+      this.lastGrab = trim > 0.3 ? 'nose' : trim < -0.3 ? 'tail' : Math.abs(lean) > 0.3 ? 'method' : 'indy';
+    }
+    this.grabKind = grabbing ? this.lastGrab : null;
     if (grabbing) this.grabTime += dt;
     pose.grab += ((grabbing ? 1 : 0) - pose.grab) * (1 - Math.exp(-14 * dt));
     pose.lean += ((spinning ? lean : 0) - pose.lean) * (1 - Math.exp(-10 * dt));
@@ -406,10 +515,36 @@ export class SurferController {
     const axis = cross(this.airUp, nose);
     pose.forward = rotate(nose, axis, this.flip);
     pose.normal = rotate(this.airUp, axis, this.flip);
+    pose.offset = scale(sub(this.airUp, pose.normal), MIDDLE);
 
     if (this.airTime < 0.35 || v.y > 0) return;
     const gap = this.field.clearance(pose.position.x, pose.position.y, pose.position.z, t);
     if (gap.distance <= 0.03) this.land(gap.q, t);
+  }
+
+  /** Tricks in which the board leaves the feet. It must be back before the water comes. */
+  private moveBoard(input: RideInput, left: number, dt: number): void {
+    const c = this.config;
+    if (!this.boardTrick && this.airTime > 0.12) {
+      if (input.kick && this.kickReady && left > c.kickTime + 0.08) this.boardTrick = 'spin';
+      else if (input.hold && this.holdReady && left > 2 * c.holdMove + 0.1) this.boardTrick = 'hold';
+      else return;
+      this.events.push({ type: 'board', kind: this.boardTrick });
+      this.boardP = 0;
+      this.kickReady = this.holdReady = false;
+    }
+    if (this.boardTrick === 'spin') {
+      this.boardP += dt / c.kickTime;
+      if (this.boardP < 1) return;
+      this.kicks++;
+      this.boardTrick = null;
+    } else if (this.boardTrick === 'hold') {
+      // Once started it always gets all the way out, so a short press works too.
+      const out = (input.hold === true || this.holdTime === 0) && this.boardP < 1.01;
+      this.boardP = clamp(this.boardP + (out ? dt : -dt) / c.holdMove, 0, 1);
+      if (this.boardP >= 1) this.holdTime += dt;
+      if (this.boardP <= 0) this.boardTrick = null;
+    }
   }
 
   private land(q: number, t: number): void {
@@ -426,12 +561,19 @@ export class SurferController {
     this.x = p.position.x;
     for (let i = 0; i < 3; i++) this.x += p.position.x - this.field.sample(this.x, this.q, t).position.x;
     this.surface = this.field.sample(this.x, this.q, t);
-    if (error > c.sketchyAngle) {
+    const away = this.boardTrick === 'spin' ? this.boardP < 0.93 : this.boardTrick === 'hold' && this.boardP > 0.12;
+    if (error > c.sketchyAngle || away) {
       this.wipeout('landing');
       return;
     }
     const quality: LandingQuality = error < c.perfectAngle ? 'perfect' : error < c.cleanAngle ? 'clean' : 'sketchy';
     this.mode = 'ride';
+    this.boardTrick = null;
+    this.grabKind = null;
+    this.spinShare = this.flipShare = 0;
+    this.animator.land(length(sub(p.velocity, this.surface.velocity)), quality === 'sketchy' ? 1 : quality === 'clean' ? 0.25 : 0);
+    const style = Math.abs(flip) / TURN + Math.abs(spin) / TURN + this.kicks + (this.holdTime > 0 ? 1.5 : 0);
+    if (quality === 'perfect' && style >= 1) this.animator.cheer(style >= 2);
     this.along = clamp(this.side * p.velocity.x, 4, 18);
     const shoreward = p.velocity.z - o.waveSpeed;
     this.climb = clamp(-shoreward - 0.35 * Math.abs(p.velocity.y), -7, 2);
@@ -439,10 +581,13 @@ export class SurferController {
     // An odd number of half turns lands tail first; the board then slides round.
     this.revert = Math.abs(Math.round(spin / Math.PI)) % 2 === 1 ? Math.PI * Math.sign(spin) : 0;
     p.position = { ...this.surface.position };
+    const { forward, normal } = p;
     p.normal = { ...this.surface.normal };
     p.forward = normalize(tangential(p.forward, p.normal));
+    p.slantForward = sub(forward, p.forward);
+    p.slantNormal = sub(normal, p.normal);
     p.crouch = 1;
-    this.events.push({ type: 'land', quality, spin: Math.round(degrees(spin)), flip: Math.round(flip / TURN), grab: this.grabTime, air: this.airTime });
+    this.events.push({ type: 'land', quality, spin: Math.round(degrees(spin)), flip: Math.round(flip / TURN), grab: this.grabTime, grabKind: this.lastGrab, kicks: this.kicks, hold: this.holdTime, air: this.airTime });
   }
 
   // ---- After a fall ----
@@ -485,6 +630,9 @@ export class SurferController {
       crouch: mix(a.crouch, b.crouch),
       air: mix(a.air, b.air),
       grab: mix(a.grab, b.grab),
+      offset: lerp(a.offset, b.offset, alpha),
+      slantForward: lerp(a.slantForward, b.slantForward, alpha),
+      slantNormal: lerp(a.slantNormal, b.slantNormal, alpha),
     };
   }
 }

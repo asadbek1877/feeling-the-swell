@@ -8,6 +8,8 @@ export interface InputState {
   up: number;
   boost: boolean;
   pump: boolean;
+  kick: boolean;
+  hold: boolean;
 }
 
 const DEADZONE = 0.15;
@@ -70,6 +72,8 @@ export class Input {
       lookY: this.dragY * 0.003 + axis(3) * 0.04,
       up: k('KeyE') - k('KeyQ'),
       pump: k('Space') === 1 || !!pad?.buttons[0]?.pressed,
+      kick: k('KeyK') === 1 || !!pad?.buttons[3]?.pressed,
+      hold: k('KeyL') === 1 || !!pad?.buttons[1]?.pressed,
       boost: k('ShiftLeft') === 1 || !!pad?.buttons[0]?.pressed,
     };
     this.dragX = 0;

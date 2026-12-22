@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Okean mesh va to'lqin | KOD | 300–500k uchburchak | P0 |
 | Vaqtinchalik sörfer va taxta | KOD | < 1k | P0 |
-| Sörfer (rigged, original dizayn) | YARATISH / CC0 baza | 20–30k, 2K tekstura | P1 |
+| Sörfer (rigged, original dizayn) | ✅ KOD: `tools/bake/rider.mjs` (SDF → skinned mesh, 25 suyak) | 58k, teksturasiz, 1 MB | P1 |
 | Taxta, 6 rang/shakl varianti | KOD / YARATISH | 2k | P1 |
 | Yashil qirrali tog'lar | KOD (heightmap + eroziya) | LOD 200k → 10k | P1 |
 | Past tepalik, 3 uzoq orolcha | KOD (orolchalar tayyor, M4) | 5–20k | P1 |
@@ -44,7 +44,7 @@ Format: KTX2 siqilgan.
 | Qo'nish | Perfect, clean, sketchy | Reference / yangi | P1 |
 | Boshqa | Wipeout, qayta turish, paddling, menyu idle | Yangi | P1 |
 
-Umumiy ~22 klip. Zaxira yechim: kalit pozalar + kodda blending va IK.
+M5 da zaxira yechim tanlandi va bajarildi: tayyor kliplar o'rniga kalit pozalar + kodda blending, inersiya va IK (`src/surfer/rig/`). Cutback, paddling va menyu idle hali yo'q.
 
 ## Ovoz
 

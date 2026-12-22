@@ -6,7 +6,7 @@ import { WaveField } from '../../src/ocean/waveField';
 import { Bot } from '../../src/surfer/bot';
 import { defaultSurfer } from '../../src/surfer/config';
 import { SurferController } from '../../src/surfer/controller';
-import { Wake } from '../../src/surfer/wake';
+import { ACROSS, Wake } from '../../src/surfer/wake';
 import { createSkyUniforms } from '../../src/world/sky';
 
 describe('wake', () => {
@@ -25,10 +25,10 @@ describe('wake', () => {
       wake.record(surfer, t);
       if (i % 24) continue;
       wake.update(field, t, surfer.x, 1);
-      for (let k = 0; k < p.count - 2; k++) {
-        if (info.getZ(k) + info.getZ(k + 2) <= 0) continue;
+      for (let k = 0; k < p.count - ACROSS; k++) {
+        if (info.getZ(k) + info.getZ(k + ACROSS) <= 0) continue;
         drawn++;
-        longest = Math.max(longest, a.fromBufferAttribute(p, k).distanceTo(b.fromBufferAttribute(p, k + 2)));
+        longest = Math.max(longest, a.fromBufferAttribute(p, k).distanceTo(b.fromBufferAttribute(p, k + ACROSS)));
       }
     }
     expect(drawn).toBeGreaterThan(1000);

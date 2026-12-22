@@ -42,7 +42,7 @@ function randomPlayer(seed: number) {
   return (_: SurferController, __: WaveField, t: number) => {
     if (t > until) {
       until = t + 0.1 + rnd() * 1.4;
-      held = { lean: Math.floor(rnd() * 3) - 1, trim: Math.floor(rnd() * 3) - 1, pump: rnd() > 0.6 };
+      held = { lean: Math.floor(rnd() * 3) - 1, trim: Math.floor(rnd() * 3) - 1, pump: rnd() > 0.6, kick: rnd() > 0.8, hold: rnd() > 0.8 };
     }
     return held;
   };
@@ -182,7 +182,7 @@ describe('controls', () => {
 describe('air and falls', () => {
   /** Climbs with a key held, then flies with the given keys. */
   const fly = (air: (t: number) => Partial<RideInput>) => {
-    const out: { land?: { spin: number; flip: number; quality: string; grab: number }; fell?: string } = {};
+    const out: { land?: { spin: number; flip: number; quality: string; grab: number; grabKind: string; kicks: number; hold: number }; fell?: string } = {};
     run(5, (s) => (s.mode === 'air' ? { ...idle, ...air(s.airTime) } : { ...idle, lean: 1 }), (s) => {
       for (const e of s.events.splice(0)) {
         if (e.type === 'land') out.land ??= e;
@@ -202,6 +202,20 @@ describe('air and falls', () => {
     expect(fly((t) => ({ lean: t > 0.1 && t < 0.95 ? 1 : 0 })).land).toMatchObject({ spin: 360, quality: 'perfect' });
     expect(Math.abs(fly((t) => ({ trim: t > 0.1 && t < 0.98 ? 1 : 0 })).land!.flip)).toBe(1);
     expect(fly((t) => ({ pump: t > 0.1 && t < 1.1 })).land!.grab).toBeGreaterThan(0.8);
+  });
+
+  it('board tricks count when the board is back in time, and are a fall when it is not', () => {
+    expect(fly((t) => ({ kick: t > 0.15 && t < 0.3 })).land).toMatchObject({ kicks: 1, hold: 0 });
+    const held = fly((t) => ({ hold: t > 0.15 && t < 0.9 }));
+    expect(held.land!.hold).toBeGreaterThan(0.3);
+    expect(fly((t) => ({ hold: t > 0.15 })).fell).toBe('landing');
+    // A short tap still shows the whole trick and comes back by itself.
+    expect(fly((t) => ({ hold: t > 0.15 && t < 0.2 })).land!.hold).toBeGreaterThan(0);
+  });
+
+  it('the direction held picks the grab', () => {
+    const grab = (over: Partial<RideInput>) => fly((t) => (t > 0.1 && t < 0.18 ? { ...over, pump: true } : { pump: t > 0.1 && t < 1 })).land!.grabKind;
+    expect([grab({}), grab({ trim: 1 }), grab({ trim: -1 }), grab({ lean: 1 })]).toEqual(['indy', 'nose', 'tail', 'method']);
   });
 
   it('landing in the middle of a flip is a fall, and the ride goes on after it', () => {
@@ -237,7 +251,7 @@ describe('air and falls', () => {
 });
 
 describe('score', () => {
-  const land = (over: object) => ({ type: 'land', quality: 'clean', spin: 0, flip: 0, grab: 0, air: 2, ...over }) as const;
+  const land = (over: object) => ({ type: 'land', quality: 'clean', spin: 0, flip: 0, grab: 0, grabKind: 'indy', kicks: 0, hold: 0, air: 2, ...over }) as const;
 
   it('builds a combo, pays less for repeats and drops it on a fall', () => {
     const s = new Score();
@@ -247,6 +261,13 @@ describe('score', () => {
     s.onEvent({ type: 'wipeout', reason: 'landing' });
     expect(s.combo).toBe(1);
     expect(s.total).toBe(1580);
+  });
+
+  it('names and pays board tricks and grabs', () => {
+    const s = new Score();
+    expect(s.onEvent(land({ kicks: 1 }))).toMatchObject({ name: 'Board Spin', points: 450 });
+    expect(new Score().onEvent(land({ hold: 0.5 }))).toMatchObject({ name: 'Board Hold', points: 750 });
+    expect(new Score().onEvent(land({ grab: 1, grabKind: 'method', spin: 180 }))!.name).toBe('180 + Method');
   });
 
   it('ends the combo when time runs out', () => {

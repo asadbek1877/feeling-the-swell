@@ -10,7 +10,9 @@ const KEYS: [string, string][] = [
 const AIR_KEYS: [string, string][] = [
   ['A / D', 'aylanish'],
   ['W / S', 'salto'],
-  ['Space', 'taxtani ushlash'],
+  ['Space', "taxtani ushlash (yo'nalish bilan — 4 xil)"],
+  ['K', 'taxtani oyoq ostida aylantirish'],
+  ['L', "taxtani qo'lda ushlab turish"],
 ];
 const rows = (list: [string, string][]) => list.map(([k, v]) => `<div><kbd>${k}</kbd><span>${v}</span></div>`).join('');
 
@@ -70,7 +72,7 @@ export class Hud {
   }
 
   /** Marks a move as learned, so its hint is not shown again. */
-  learned(what: 'launch' | 'trick'): void {
+  learned(what: 'launch' | 'trick' | 'board'): void {
     this.done.add(what);
   }
 
@@ -89,6 +91,7 @@ export class Hud {
     const up = right ? 'D' : 'A';
     if (s.mode === 'ride' && !this.done.has('launch')) hint = `<kbd>${up}</kbd> bosib turing — to'lqin tepasidan uchasiz`;
     else if (s.mode === 'air' && !this.done.has('trick')) hint = "Havoda <kbd>W</kbd> yoki <kbd>S</kbd> — salto, <kbd>A</kbd> yoki <kbd>D</kbd> — aylanish. Qo'nishdan oldin qo'yib yuboring";
+    else if (s.mode === 'air' && !this.done.has('board')) hint = "Havoda <kbd>K</kbd> — taxtani aylantirish, <kbd>L</kbd> bosib turing — taxtani qo'lda ushlash";
     if (this.hint.innerHTML !== hint) this.hint.innerHTML = hint;
     this.hint.style.opacity = hint ? '1' : '0';
   }

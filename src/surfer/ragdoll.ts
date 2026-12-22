@@ -1,6 +1,6 @@
 import { addScaled, dot, length, lerp, normalize, scale, sub, v3 } from '../core/vec';
 import type { Vec3, WaveField } from '../ocean/waveField';
-import { BONES, JOINTS, type Joint, type Joints } from './rider';
+import { JOINTS, LINKS, type Frame, type Joint, type Joints } from './rig/skeleton';
 
 const STEP = 1 / 60;
 const GRAVITY = 9.81;
@@ -23,11 +23,12 @@ export class Ragdoll {
   readonly joints = {} as Record<Joint, Particle>;
   readonly nose: Particle;
   readonly tail: Particle;
-  private readonly links: [Particle, Particle, number, boolean][] = [];
+  /** 0 keeps the distance, 1 is a longest and -1 a shortest distance. */
+  private readonly links: [Particle, Particle, number, -1 | 0 | 1][] = [];
   private pending = 0;
   private age = 0;
 
-  constructor(joints: Joints, board: { position: Vec3; forward: Vec3; normal: Vec3 }, velocity: Vec3, spin: Vec3) {
+  constructor(joints: Joints, board: Frame, velocity: Vec3, spin: Vec3) {
     const make = (p: Vec3, lift: number, drag: number, extra: Vec3): Particle => {
       // Rotation about the board's centre carries over into the fall.
       const r = sub(p, board.position);
@@ -38,17 +39,28 @@ export class Ragdoll {
     for (const j of JOINTS) this.joints[j] = make(joints[j], 34, 3.4, scale(board.normal, 1.5));
     this.nose = make(addScaled(board.position, board.forward, 0.9), 26, 1.6, scale(board.normal, -1));
     this.tail = make(addScaled(board.position, board.forward, -0.9), 26, 1.6, scale(board.normal, 1.5));
-    const link = (a: Particle, b: Particle, rigid = true) => this.links.push([a, b, length(sub(a.p, b.p)), rigid]);
-    for (const [a, b] of BONES) link(this.joints[a], this.joints[b]);
+    const link = (a: Particle, b: Particle) => this.links.push([a, b, length(sub(a.p, b.p)), 0]);
+    for (const [a, b] of LINKS) link(this.joints[a], this.joints[b]);
     // Braces keep the trunk from folding flat.
     const j = this.joints;
-    link(j.shoulderL, j.shoulderR);
+    link(j.face, j.shoulderL);
+    link(j.face, j.shoulderR);
     link(j.shoulderL, j.hipR);
     link(j.shoulderR, j.hipL);
     link(j.head, j.shoulderL);
     link(j.head, j.shoulderR);
     link(this.nose, this.tail);
-    this.links.push([j.footR, this.tail, LEASH, false]);
+    // Knees, elbows, wrists and ankles fold only so far.
+    const atLeast = (a: Particle, b: Particle, far: number) => this.links.push([a, b, far, -1]);
+    for (const s of ['L', 'R'] as const) {
+      atLeast(j[`hip${s}`], j[`foot${s}`], 0.36);
+      atLeast(j[`shoulder${s}`], j[`hand${s}`], 0.24);
+      atLeast(j[`knee${s}`], j[`toe${s}`], 0.42);
+      atLeast(j[`elbow${s}`], j[`tip${s}`], 0.37);
+      atLeast(j[`knee${s}`], j[`shoulder${s}`], 0.3);
+    }
+    atLeast(j.kneeL, j.kneeR, 0.14);
+    this.links.push([j.footR, this.tail, LEASH, 1]);
   }
 
   get centre(): Vec3 {
@@ -102,10 +114,10 @@ export class Ragdoll {
       a.p = addScaled(a.p, v, STEP);
     }
     for (let i = 0; i < ITERATIONS; i++) {
-      for (const [a, b, rest, rigid] of this.links) {
+      for (const [a, b, rest, limit] of this.links) {
         const d = sub(b.p, a.p);
         const len = length(d) || 1e-6;
-        if (!rigid && len <= rest) continue;
+        if ((len - rest) * limit < 0) continue;
         const push = (0.5 * (len - rest)) / len;
         a.p = addScaled(a.p, d, push);
         b.p = addScaled(b.p, d, -push);
@@ -113,12 +125,21 @@ export class Ragdoll {
     }
   }
 
+  /** Body and board `extra` seconds after the last call of `advance`. */
+  figure(extra: number): { joints: Joints; board: Frame } {
+    const k = Math.min(1, (this.pending + extra) / STEP);
+    const at = (a: Particle) => lerp(a.last, a.p, k);
+    const joints = {} as Joints;
+    for (const j of JOINTS) joints[j] = at(this.joints[j]);
+    return { joints, board: this.board(at(this.nose), at(this.tail)) };
+  }
+
   /** Board orientation; its deck side stays as near to "up" as it can. */
-  board(): { position: Vec3; forward: Vec3; normal: Vec3 } {
-    const forward = normalize(sub(this.nose.p, this.tail.p));
+  private board(nose: Vec3, tail: Vec3): Frame {
+    const forward = normalize(sub(nose, tail));
     const up = v3(0, 1, 0);
     let normal = addScaled(up, forward, -dot(up, forward));
     normal = length(normal) > 0.05 ? normalize(normal) : v3(1, 0, 0);
-    return { position: lerp(this.nose.p, this.tail.p, 0.5), forward, normal };
+    return { position: lerp(nose, tail, 0.5), forward, normal };
   }
 }

@@ -14,7 +14,7 @@ Papkada mavjud kod yo'q, stack noldan tanlandi.
 | React Three Fiber | ❌ | Sahna deyarli to'liq imperativ va har kadr yangilanadi; qo'shimcha qatlam foyda bermaydi |
 | React | ✅ faqat UI | Menyu, sozlamalar, dialog. O'yin sikliga aralashmaydi |
 | Zustand | ✅ | UI va o'yin orasidagi kichik ko'prik; React'siz ham o'qiladi |
-| Rapier | ⏳ shartli | Asosiy harakat maxsus kontroller. Faqat wipeout ragdoll uchun, M5 da baholanadi |
+| Rapier | ⏳ shartli | Asosiy harakat maxsus kontroller. Kerak bo'lmadi: ragdoll o'zimizning Verlet kodimizda (`surfer/ragdoll.ts`) |
 | GSAP | ❌ | Kamera uchun spring, cutscene uchun kichik timeline yetarli |
 | Vitest + Playwright | ✅ | Unit va brauzer testlari |
 
@@ -40,7 +40,16 @@ surface(s, x, t) -> { position, normal, velocity }
 
 **Amalga oshirilishi (M1).** Yuza *tinch holat koordinatasi* `(x, q)` orqali beriladi: bu suvning moddiy nuqtasi. Dunyoda yuza ustma-ust tushishi mumkin (barrel), lekin `(x, q)` da har doim bir qiymatli. Profil — `src/ocean/profile.ts` dagi 9 ta kalit shakldan yig'ilgan bikubik B-spline to'ri; CPU uni massivdan, GPU float teksturadan o'qiydi. `src/ocean/waveField.ts` va `shaders/surface.glsl` doim birga o'zgartiriladi. Sahna kameraning X koordinatasiga nisbatan chiziladi (floating origin), shu sababli uzoq masofada aniqlik yo'qolmaydi.
 
-**Sörfer (M3).** `src/surfer/controller.ts` suvda taxtani `(x, q)` da saqlaydi va ikki tezlikni boshqaradi: `along` (cho'qqi bo'ylab) va `climb` (devor bo'ylab yuqoriga), ikkisi ham to'lqinga nisbatan. Havoda u ballistik jism; qirg'oq tomonga tezligi o'sha to'lqinga qo'nadigan qilib yumshoq to'g'rilanadi. Noto'g'ri qo'nishda yoki barrel yopilganda `ragdoll.ts` (Verlet zarrachalar, suzuvchanlik yuzaga tik yo'nalishda) ishga tushadi. `rider.ts` pozani hisoblaydi, `riderMesh.ts` chizadi. Kontroller `events` chiqaradi; ball (`game/score.ts`), ovoz (`audio/engine.ts`), sepki va HUD faqat shu voqealarga tayanadi. Sozlamalar: `data/surfer.json`, `data/tricks.json`.
+**Sörfer (M3).** `src/surfer/controller.ts` suvda taxtani `(x, q)` da saqlaydi va ikki tezlikni boshqaradi: `along` (cho'qqi bo'ylab) va `climb` (devor bo'ylab yuqoriga), ikkisi ham to'lqinga nisbatan. Havoda u ballistik jism; qirg'oq tomonga tezligi o'sha to'lqinga qo'nadigan qilib yumshoq to'g'rilanadi. Noto'g'ri qo'nishda yoki barrel yopilganda `ragdoll.ts` (Verlet zarrachalar, suzuvchanlik yuzaga tik yo'nalishda) ishga tushadi. Pozani `rig/` hisoblaydi, `riderMesh.ts` chizadi. Kontroller `events` chiqaradi; ball (`game/score.ts`), ovoz (`audio/engine.ts`), sepki va HUD faqat shu voqealarga tayanadi. Sozlamalar: `data/surfer.json`, `data/tricks.json`.
+
+**Personaj (M5).** Tana `tools/bake/rider.mjs` da signed distance field sifatida yasaladi, surface nets bilan mesh qilinadi va `public/world/rider.bin` ga yoziladi (`data/rider.json` — bo'g'imlar). `src/surfer/rig/`:
+
+- `skeleton.ts`: har bir suyak holati 19 ta bo'g'im nuqtasidan hisoblanadi, shuning uchun animatsiya va ragdoll bitta kod bilan chiziladi.
+- `poses.ts`: kalit pozalar (kanallar bo'yicha sonlar). O'qlar: x — taxta burni, y — yuqoriga, z — oyoq uchi tomoni.
+- `animator.ts`: pozalar qatlam bo'lib qo'shiladi → har kanal so'nuvchi prujina orqali yuradi (inersiya) → IK oyoqni taxtaga, qo'lni ushlagich, suv yoki barrel devoriga qo'yadi. Tizza va tirsak yo'nalishi eslab qolinadi, shu sababli ular bir zumda ag'darilmaydi. Qo'l yangi joyni ushlashdan oldin eskisini qo'yib yuboradi.
+- `boardPath.ts`: taxta ajraladigan triklarda taxtaning oyoqqa nisbatan yo'li.
+
+`tests/unit/rig.test.ts` bot va tasodifiy tugmalar bilan har bir fizika qadamida suyak uzunligi va bo'g'im tezligini tekshiradi (chegara 30 m/s; yiqilish bundan mustasno).
 
 ## 3. Modullar
 

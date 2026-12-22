@@ -30,6 +30,8 @@
   "spinRate": 6.6,
   "flipRate": 6.4,
   "alignRate": 8,
+  "kickTime": 0.85,
+  "holdMove": 0.36,
   "perfectAngle": 12,
   "cleanAngle": 30,
   "sketchyAngle": 52,

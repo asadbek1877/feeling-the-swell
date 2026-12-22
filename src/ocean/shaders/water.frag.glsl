@@ -59,7 +59,7 @@ void main() {
   vec3 toCaster = uCaster[2] - vPos;
   if (dot(toCaster, toCaster) < 900.0) {
     float cover = max(capsuleShade(vPos, uCaster[0], uCaster[1], 0.24), capsuleShade(vPos, uCaster[2], uCaster[3], 0.2));
-    clear = 1.0 - cover;
+    clear = 1.0 - cover * (1.0 - 0.75 * shade); // no sun to block where the wave shades
     lit *= clear;
   }
 
