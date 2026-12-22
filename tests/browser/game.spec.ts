@@ -12,6 +12,20 @@ test('GPU and CPU surfaces agree within 2 cm', async ({ page }) => {
   expect(r.maxError).toBeLessThan(0.02);
 });
 
+test('keyboard steers the board and R restarts', async ({ page }) => {
+  await page.goto('/?t=60');
+  await page.waitForFunction(() => window.__game?.frames() > 5);
+  await page.keyboard.down('KeyD');
+  await page.waitForFunction(() => window.__game.rider().lean > 0.6);
+  await page.keyboard.up('KeyD');
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForFunction(() => window.__game.rider().lean < -0.6);
+  await page.keyboard.up('ArrowLeft');
+  const before = await page.evaluate(() => window.__game.rider().recovers);
+  await page.keyboard.press('KeyR');
+  await page.waitForFunction((n) => window.__game.rider().recovers === n + 1, before);
+});
+
 test('game starts, runs and logs no errors', async ({ page }) => {
   const problems: string[] = [];
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(m.text()));

@@ -40,6 +40,8 @@ surface(s, x, t) -> { position, normal, velocity }
 
 **Amalga oshirilishi (M1).** Yuza *tinch holat koordinatasi* `(x, q)` orqali beriladi: bu suvning moddiy nuqtasi. Dunyoda yuza ustma-ust tushishi mumkin (barrel), lekin `(x, q)` da har doim bir qiymatli. Profil — `src/ocean/profile.ts` dagi 9 ta kalit shakldan yig'ilgan bikubik B-spline to'ri; CPU uni massivdan, GPU float teksturadan o'qiydi. `src/ocean/waveField.ts` va `shaders/surface.glsl` doim birga o'zgartiriladi. Sahna kameraning X koordinatasiga nisbatan chiziladi (floating origin), shu sababli uzoq masofada aniqlik yo'qolmaydi.
 
+**Sörfer (M2).** `src/surfer/controller.ts` taxtani ham `(x, q)` da saqlaydi, shuning uchun u barrel ichida ham yuzadan ajralmaydi. Tezlik — dunyo vektori; unga gravitatsiya, rels tutishi (grip), qarshilik va pump ta'sir qiladi. Taxta suv oqimiga faqat qisman ergashadi (`waterCarry`), aks holda to'g'ri chiziqda yurish qiyin bo'lardi. Sozlamalar: `data/surfer.json`. `src/camera/chaseCamera.ts` sörfer orqasida yuradi; to'lqin to'sib qo'ysa, qirg'oq (ochiq) tomonga buriladi yoki ko'tariladi, bu ham yetmasa yaqinlashadi.
+
 ## 3. Modullar
 
 ```

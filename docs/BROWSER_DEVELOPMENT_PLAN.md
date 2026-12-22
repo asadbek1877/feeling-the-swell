@@ -22,7 +22,7 @@ Tartib qoidasi: **eng xavfli narsa birinchi.** Har milestone: Git checkpoint →
 
 **M0 — bajarildi (2026-12-22).** Vite, TypeScript, Three.js; 120 Hz loop; klaviatura, sichqoncha va gamepad input; debug panel; unit va brauzer testlari.
 
-**M1 — bajarildi, ko'rigingizni kutmoqda (2026-12-22).** Taqqoslash: [`reference/compare_m1.jpg`](reference/compare_m1.jpg)
+**M1 — bajarildi (2026-12-22).** Taqqoslash: [`reference/compare_m1.jpg`](reference/compare_m1.jpg)
 
 | Mezon | Talab | Natija |
 |---|---|---|
@@ -34,6 +34,18 @@ Tartib qoidasi: **eng xavfli narsa birinchi.** Har milestone: Git checkpoint →
 Vaqtlar faqat okean, osmon va vaqtinchalik sörfer uchun; M4 da sepki, orol va post-processing qo'shilgach qayta o'lchanadi (`node tools/bench.mjs`).
 
 M4 ga qoldirilgan farqlar: sepki va tuman, labning yirtiq ko'pikli cheti, hajmli bulutlar, tog'lar, motion blur, iliqroq rang.
+
+**M2 — kod va testlar tayyor, "yurish yoqimli" mezonini siz baholaysiz (2026-12-22).** Burilish, tezlik, pump, tormoz, chase kamera, suvdagi iz, bot.
+
+| Mezon | Talab | Natija |
+|---|---|---|
+| Yuzadan tushib ketish | yo'q | bot 10 daqiqa, tasodifiy o'yinchi 4 × 2 daqiqa: 0 |
+| Fizika FPS ga bog'liq emas | 30/60/144 bir xil | aynan bir xil |
+| Kamera suvga kirmaydi | 0 kadr | 0 (bot va tasodifiy o'yinchi, 90 s dan) |
+| Jonli FPS, RTX 3060, High, 1080p | ≥ 60 | 134, p99 14.0 ms |
+| Jonli FPS, Intel UHD, Low, 1080p | ≥ 30 | 88, p99 20.8 ms |
+
+Ma'lum cheklovlar: sörfer hali sakramaydi va yiqilmaydi (M3); cho'qqidan orqaga o'tsa yoki barrel yopilsa, ekran oqarib, u yangi to'lqinga qo'yiladi. Lab kamera ustiga tushganda kamera sörferga keskin yaqinlashadi. To'lqin umri uzaytirildi: `breakStartZ` -350, `shoreZ` 330, `peakSpacing` 1000.
 
 ## Birinchi uch bosqich tafsiloti
 

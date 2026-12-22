@@ -7,6 +7,7 @@ export interface InputState {
   lookY: number;
   up: number;
   boost: boolean;
+  pump: boolean;
 }
 
 const DEADZONE = 0.15;
@@ -31,7 +32,7 @@ export class Input {
       if (e.target instanceof HTMLInputElement) return;
       if (!e.repeat) this.pressed.add(e.code);
       this.keys.add(e.code);
-      if (e.code === 'Space') e.preventDefault();
+      if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     // Without this a key held while switching tabs would stay stuck down.
@@ -62,11 +63,12 @@ export class Input {
     const pad = navigator.getGamepads?.().find((p) => p?.connected) ?? null;
     const axis = (i: number) => applyDeadzone(pad?.axes[i] ?? 0);
     const state: InputState = {
-      moveX: clamp1(k('KeyD') - k('KeyA') + axis(0)),
-      moveY: clamp1(k('KeyW') - k('KeyS') - axis(1)),
+      moveX: clamp1(k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft') + axis(0)),
+      moveY: clamp1(k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown') - axis(1)),
       lookX: this.dragX * 0.003 + axis(2) * 0.04,
       lookY: this.dragY * 0.003 + axis(3) * 0.04,
       up: k('KeyE') - k('KeyQ'),
+      pump: k('Space') === 1 || !!pad?.buttons[0]?.pressed,
       boost: k('ShiftLeft') === 1 || !!pad?.buttons[0]?.pressed,
     };
     this.dragX = 0;

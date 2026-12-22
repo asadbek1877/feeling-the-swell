@@ -26,6 +26,9 @@ export interface WaveState {
 export interface SurfaceSample {
   position: Vec3;
   normal: Vec3;
+  /** Surface tangents: change of position per metre of rest x and rest q. */
+  tangentX: Vec3;
+  tangentQ: Vec3;
   /** Velocity of the water at this material point. */
   velocity: Vec3;
   /** Distance to the breaking front, wave heights. */
@@ -127,6 +130,8 @@ export class WaveField {
     return {
       position: p,
       normal: { x: nx * l, y: ny * l, z: nz * l },
+      tangentX: { x: ax / NORMAL_EPS, y: ay / NORMAL_EPS, z: az / NORMAL_EPS },
+      tangentQ: { x: bx / NORMAL_EPS, y: by / NORMAL_EPS, z: bz / NORMAL_EPS },
       velocity: { x: (later.x - p.x) / dt, y: (later.y - p.y) / dt, z: (later.z - p.z) / dt },
       breakDistance: this.breakDistance(x, w),
       xi: (q - w.z - this.crestOffset(x, w)) / this.config.waveHeight,
@@ -138,5 +143,39 @@ export class WaveField {
   restZ(x: number, waveIndex: number, xi: number, t: number): number {
     const w = this.wave(waveIndex, t);
     return w.z + this.crestOffset(x, w) + xi * this.config.waveHeight;
+  }
+
+  /**
+   * Signed distance from a world point to the water, positive in the air, with
+   * the direction that leads out of the water. Searches the slice at `x`, which
+   * is accurate because waves change slowly along the crest.
+   */
+  clearance(x: number, y: number, z: number, t: number): { distance: number; outY: number; outZ: number } {
+    const p = { x: 0, y: 0, z: 0 };
+    const w = {} as WaveState;
+    const reach = this.config.waveHeight * 2;
+    const at = (q: number) => {
+      this.wave(this.waveIndexAt(q, t), t, w);
+      this.displace(x, q, t, w, p);
+      return (p.y - y) ** 2 + (p.z - z) ** 2;
+    };
+    let best = z, bestD = Infinity;
+    const scan = (from: number, to: number, step: number) => {
+      for (let q = from; q <= to; q += step) {
+        const d = at(q);
+        if (d < bestD) { bestD = d; best = q; }
+      }
+    };
+    scan(z - reach, z + reach, 1);
+    scan(best - 0.9, best + 0.9, 0.15);
+    at(best - 0.05);
+    const ay = p.y, az = p.z;
+    at(best + 0.05);
+    const len = Math.hypot(p.y - ay, p.z - az) || 1;
+    // Outward normal of the slice: tangent (towards shore) turned to the air side.
+    const outY = (p.z - az) / len, outZ = -(p.y - ay) / len;
+    at(best);
+    const side = (y - p.y) * outY + (z - p.z) * outZ;
+    return { distance: Math.sqrt(bestD) * Math.sign(side || 1), outY, outZ };
   }
 }

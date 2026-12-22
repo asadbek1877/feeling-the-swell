@@ -1,4 +1,5 @@
 // Frame-time check on both GPUs of a laptop: node tools/bench.mjs
+// For what the player sees over time, use tools/live.mjs.
 // Runs one case at a time, because parallel runs would slow each other down.
 import { chromium } from '@playwright/test';
 
