@@ -1,6 +1,6 @@
 # GAME DESIGN DOCUMENT
 
-**Nom:** *Overcrest* — "cho'qqi ustidan": o'yinning asosiy harakati. Boshqa variantlar: Crestfire, Swellrush, Tidebolt.
+**Nom:** *Feeling the Swell* — to'lqinni his qilish. Oldingi ishchi nomlar: Ko'k Devor, Overcrest.
 **Janr:** uchinchi shaxs arcade sörfing, trik va flow.
 **Platforma:** desktop browser → Unreal Engine 5 (Windows).
 

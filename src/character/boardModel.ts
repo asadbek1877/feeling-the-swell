@@ -83,8 +83,8 @@ function logo(): THREE.CanvasTexture {
   c.fillStyle = c.strokeStyle = '#fff';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.font = 'italic 900 118px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
-  c.fillText('OVERCREST', 512, 112);
+  c.font = 'italic 900 82px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+  c.fillText('FEELING THE SWELL', 512, 122);
   c.lineWidth = 9;
   c.beginPath();
   for (let x = 130; x <= 894; x += 6) c.lineTo(x, 206 + Math.sin((x - 130) / 38) * 9);

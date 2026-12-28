@@ -1,4 +1,4 @@
-// Packs dist/ into release/Overcrest.exe: npm run app
+// Packs dist/ into release/FeelingTheSwell.exe: npm run app
 // Needs nothing but Windows: the C# compiler of the .NET Framework puts the files into the program.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -18,6 +18,6 @@ const slash = (p) => p.replaceAll('\\', '/');
 const list = files.map((f) => `/resource:"${relative(root, f)}","${slash(relative(dist, f))}"`);
 const response = join(out, 'files.rsp');
 writeFileSync(response, list.join('\r\n'));
-execFileSync(compiler, ['/nologo', '/noconfig', '/target:winexe', '/optimize+', '/platform:x64', '/win32icon:tools\\app\\icon.ico', '/out:release\\Overcrest.exe', '/r:System.dll', '/r:System.Core.dll', '/r:System.Windows.Forms.dll', '@release\\files.rsp', 'tools\\app\\Overcrest.cs'], { cwd: root, stdio: 'inherit' });
+execFileSync(compiler, ['/nologo', '/noconfig', '/target:winexe', '/optimize+', '/platform:x64', '/win32icon:tools\\app\\icon.ico', '/out:release\\FeelingTheSwell.exe', '/r:System.dll', '/r:System.Core.dll', '/r:System.Windows.Forms.dll', '@release\\files.rsp', 'tools\\app\\FeelingTheSwell.cs'], { cwd: root, stdio: 'inherit' });
 writeFileSync(response, '');
-console.log(`release/Overcrest.exe ${(statSync(join(out, 'Overcrest.exe')).size / 1e6).toFixed(1)} MB, ${files.length} files`);
+console.log(`release/FeelingTheSwell.exe ${(statSync(join(out, 'FeelingTheSwell.exe')).size / 1e6).toFixed(1)} MB, ${files.length} files`);

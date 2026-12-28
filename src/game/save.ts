@@ -1,5 +1,7 @@
 /** What stays in the player's browser: settings, records and the game to continue. */
-const STORE = 'overcrest';
+const STORE = 'feeling-the-swell';
+/** Name of the game until 28 December 2026: its saves are taken over. */
+const OLD_STORE = 'overcrest';
 
 export interface Records {
   score: number;
@@ -37,7 +39,7 @@ const empty = (): Stored => ({ career: { coins: 0, stars: {}, losses: {}, owned:
 
 /** The stored text; a save made under an earlier name of the game is taken over. */
 function stored(): string {
-  const mine = localStorage.getItem(STORE);
+  const mine = localStorage.getItem(STORE) ?? localStorage.getItem(OLD_STORE);
   if (mine) return mine;
   for (let i = 0; i < localStorage.length; i++) {
     const text = localStorage.getItem(localStorage.key(i)!) ?? '';

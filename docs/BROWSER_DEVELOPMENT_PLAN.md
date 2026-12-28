@@ -126,7 +126,7 @@ Qolgan farqlar: yuz mimikasi va barmoqlar harakati yo'q; suvdan qayta turish alo
 | Barrel | Deyarli o'tib bo'lmasdi | Lab yonidan kirilsa 5 tadan 5 tasida chiqiladi, 2–3 s ichkarida |
 | Vaqt va ob-havo | Bitta kunduz | 12 daqiqalik kun: tong, kunduz, shom, oydin tun, bioluminessensiya; bo'ron, yomg'ir, chaqmoq |
 | Interfeys | km/h, bitta maslahat | Tezlik raqami yo'q; vaziyatga mos tugmalar, katta to'lqin strelkasi |
-| Nom | Eski nom | Overcrest |
+| Nom | Eski nom | Overcrest (28-dekabrdan: Feeling the Swell) |
 
 **To'rtinchi yangilanish: Low Sun darajasi (2026-12-24).** Tahlil va reja: `LOW_SUN_STUDY.md`. Temporal upscaling, ko'z moslashuvi, yaqin kamera, past quyosh va oy kompozitsiyasi, 28 daqiqalik kun, 12 missiya, raqib, tanga, do'kon.
 

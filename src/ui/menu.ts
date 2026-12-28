@@ -9,7 +9,7 @@ import type { QualityName } from '../quality/presets';
 import { el } from './dom';
 import { amount, coins, goalText, missionName, stars } from './goal';
 
-export const TITLE = ['Over', 'crest'] as const;
+export const TITLE = ['Feeling', 'the Swell'] as const;
 
 export type Quality = QualityName | 'auto';
 const QUALITIES: Quality[] = ['auto', 'low', 'medium', 'high', 'ultra'];
@@ -181,7 +181,7 @@ export class Menu {
     const best = r.score
       ? `<dl><div><dt>${t('menu.best')}</dt><dd>${number(r.score)}</dd></div><div><dt>${t('menu.bestAir')}</dt><dd>${t('hud.seconds', { n: number(r.air, 1) })}</dd></div><div><dt>${t('menu.bestRide')}</dt><dd>${t('hud.metres', { n: number(r.ride) })}</dd></div></dl>`
       : '';
-    return `<h1 aria-label="${TITLE.join('')}">${TITLE.map((w) => `<span>${w}</span>`).join('')}</h1>${list}${best}
+    return `<h1 aria-label="${TITLE.join(' ')}">${TITLE.map((w) => `<span>${w}</span>`).join('')}</h1>${list}${best}
       <div class="languages" role="group" aria-label="${t('menu.language')}">${LANGUAGES.map((l) => `<button type="button" data-lang="${l.id}" data-id="lang-${l.id}" aria-pressed="${l.id === language()}">${l.name}</button>`).join('')}</div>`;
   }
 

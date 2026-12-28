@@ -31,7 +31,7 @@ test('menu, movement, dive, pause and restart with the keyboard', async ({ page 
   const problems = listen(page);
   await page.goto('/?q=medium');
   await ready(page);
-  await expect(page.getByRole('heading', { name: 'Overcrest' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Feeling the Swell' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Missions/ })).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(button(page, 'Free ride')).toBeFocused();
@@ -75,7 +75,7 @@ test('menu, movement, dive, pause and restart with the keyboard', async ({ page 
   await mode(page, 'ride'); // on the feet and moving from the first second
   await page.keyboard.press('Escape');
   await button(page, 'Main menu').click();
-  await expect(page.getByRole('heading', { name: 'Overcrest' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Feeling the Swell' })).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -191,7 +191,7 @@ test('Kai rides along and the clock ends the race', async ({ page }) => {
   await page.evaluate(() => (window.__game.attempt()!.left = 0.5));
   await expect(page.getByRole('heading', { name: /Kai/ })).toBeVisible({ timeout: 10_000 });
   await page.getByRole('button', { name: 'Main menu' }).click();
-  await expect(page.getByRole('heading', { name: 'Overcrest' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Feeling the Swell' })).toBeVisible();
   expect(await page.evaluate(() => window.__game.rival())).toBeNull();
   expect(problems).toEqual([]);
 });

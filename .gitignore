@@ -4,8 +4,12 @@ dist/
 release/
 *.log
 .env*
-# reference video (47 MB) stays on disk only
+# reference video of another game: stays on disk only
 *.mp4
+!docs/media/gameplay.mp4
+gameplay/
+# source of docs/media/logo.png
+logo  pictures/
 # browser profiles of the windows opened on a chosen graphics card
 .play/
 test-results/
@@ -13,4 +17,5 @@ playwright-report/
 # commercial music: local use only, not ours to redistribute
 *.mp3
 !public/audio/*.mp3
+!music/*.mp3
 public/audio/music.*

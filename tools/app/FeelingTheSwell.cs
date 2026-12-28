@@ -1,4 +1,4 @@
-// Overcrest.exe: the whole game in one file. It serves the packed game to this computer only
+// FeelingTheSwell.exe: the whole game in one file. It serves the packed game to this computer only
 // and shows it in a window of its own, drawn by the installed Chrome or Edge.
 // Built by tools/app/build.mjs with the C# 5 compiler that is part of Windows.
 using System;
@@ -15,15 +15,15 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Overcrest")]
-[assembly: AssemblyProduct("Overcrest")]
+[assembly: AssemblyTitle("Feeling the Swell")]
+[assembly: AssemblyProduct("Feeling the Swell")]
 [assembly: AssemblyVersion("0.2.0.0")]
 
-static class Overcrest
+static class FeelingTheSwell
 {
     /// The save belongs to the address, so the port should stay the same.
     const int FirstPort = 47315;
-    static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Overcrest");
+    static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Feeling the Swell");
     static readonly string Beside = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
     static readonly Assembly Me = Assembly.GetExecutingAssembly();
     static readonly HashSet<string> Files = new HashSet<string>(Me.GetManifestResourceNames());
@@ -40,8 +40,8 @@ static class Overcrest
     static int Main()
     {
         bool first;
-        using (var one = new Mutex(true, "Overcrest.Game", out first))
-        using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Overcrest.Show"))
+        using (var one = new Mutex(true, "FeelingTheSwell.Game", out first))
+        using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, "FeelingTheSwell.Show"))
         {
             if (!first)
             {
@@ -54,9 +54,12 @@ static class Overcrest
             if (browser == null)
             {
                 bool russian = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
-                MessageBox.Show(russian ? "Для игры нужен браузер Google Chrome или Microsoft Edge." : "The game needs Google Chrome or Microsoft Edge.", "Overcrest", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(russian ? "Для игры нужен браузер Google Chrome или Microsoft Edge." : "The game needs Google Chrome or Microsoft Edge.", "Feeling the Swell", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return 1;
             }
+            // The game had another name before: its folder with the save moves along.
+            string before = Path.Combine(Path.GetDirectoryName(Home), "Overcrest");
+            if (!Directory.Exists(Home) && Directory.Exists(before)) try { Directory.Move(before, Home); } catch (IOException) { }
             Directory.CreateDirectory(Home);
             ReadSettings();
             var listener = Listen();

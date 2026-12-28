@@ -36,7 +36,7 @@ Koordinatalar: `x` — sohil bo'ylab, `+z` — sohil tomon, `y` — yuqoriga. Du
 | Space | `audio/space.ts` | Har tovushning joyi bor: quloqchinda HRTF, kolonkada chap/o'ng ajratish |
 | Pacer | `core/pacer.ts` | Videokarta navbatini qisqa ushlaydi va kadrlar orasidagi vaqtni tekislaydi |
 | Glance | `world/glance.ts` | Ko'rinadigan qoya, o'simlik va yer ro'yxati faqat kamera siljiganda yangilanadi |
-| Overcrest.exe | `tools/app/` | O'yin fayllari ichiga joylangan kichik mahalliy server; Chrome yoki Edge'ni alohida oynada ochadi |
+| FeelingTheSwell.exe | `tools/app/` | O'yin fayllari ichiga joylangan kichik mahalliy server; Chrome yoki Edge'ni alohida oynada ochadi |
 | Career, Attempt | `game/career.ts`, `data/missions.json`, `data/shop.json` | Missiya, yulduz, tanga, do'kon |
 | Rival, RivalView | `game/rival.ts`, `character/rivalView.ts` | Ikkinchi PlayerController + Bot; tanasi, izi va purkovi. Birinchi kerak bo'lganda yuklanadi |
 | Temporal | `post/temporal.ts` | Kichik o'lchamda chizilgan kadrlardan to'liq rasm yig'ish; past sifatda yengil varianti (`LEAN`) |
@@ -93,7 +93,7 @@ Shaderlar yuklash paytida bir marta chizib tayyorlanadi (`Post.warmUp`, `Clouds.
 | High | 190 FPS | 226 FPS | 3.6 ms | 12 ms |
 | Ultra | 154 FPS | 205–210 FPS | 6.5 → 4.2 ms | 21 → 14 ms |
 
-`Overcrest.exe` oynasida (1920 × 988, Intel chipga ulangan ekran): High 197–226, Ultra 190–216 FPS, p99 6–8 ms.
+`FeelingTheSwell.exe` oynasida (1920 × 988, Intel chipga ulangan ekran): High 197–226, Ultra 190–216 FPS, p99 6–8 ms.
 
 V-Sync yoqilganda ikkalasi ham 144 FPS (ekran chegarasi). Birinchi yuklanish (shader keshi bo'sh) 10.9 → 5.9 s.
 

@@ -1,10 +1,10 @@
-# Low Sun tahlili va Overcrest rejasi
+# Low Sun tahlili va Feeling the Swell rejasi
 
 Manba: foydalanuvchi bergan o'yin videosi (24 s, 1920 × 1080) va o'yinning ochiq sahifasidagi kod. Kod va fayllar ko'chirilmagan, faqat usullar o'rganilgan.
 
 ## 1. U qanday yasalgan
 
-| Soha | Low Sun | Overcrest (24-dekabrgacha) |
+| Soha | Low Sun | Feeling the Swell (24-dekabrgacha) |
 |---|---|---|
 | Texnologiya | WebGPU, o'z dvigateli, kutubxonasiz | WebGL2, Three.js |
 | Tiniqlik | Kichikroq chizadi, har kadr piksel ichida suriladi, oldingi kadrlar bilan yig'iladi (temporal upscaling) | To'liq o'lcham + MSAA |

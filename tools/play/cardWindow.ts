@@ -28,7 +28,7 @@ const answer = (res: ServerResponse, status: number, body: object) => {
  * Chrome on Windows gives every page the graphics card it likes, usually the
  * weak one of a laptop, and a page cannot change that. A start option can: this
  * opens the game in a browser window of its own on the wanted card, with or
- * without vertical sync. Overcrest.exe does the same (tools/app/Overcrest.cs).
+ * without vertical sync. FeelingTheSwell.exe does the same (tools/app/FeelingTheSwell.cs).
  * GET tells whether that is possible here; POST { card, vsync, save } does it.
  */
 export function cardWindow(): Plugin {
