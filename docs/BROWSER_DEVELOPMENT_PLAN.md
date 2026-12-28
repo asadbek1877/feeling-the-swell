@@ -22,7 +22,7 @@ Tartib qoidasi: **eng xavfli narsa birinchi.** Har milestone: Git checkpoint →
 
 **M0 — bajarildi (2026-12-22).** Vite, TypeScript, Three.js; 120 Hz loop; klaviatura, sichqoncha va gamepad input; debug panel; unit va brauzer testlari.
 
-**M1 — bajarildi (2026-12-22).** Taqqoslash: [`reference/compare_m1.jpg`](reference/compare_m1.jpg)
+**M1 — bajarildi (2026-12-22).**
 
 | Mezon | Talab | Natija |
 |---|---|---|
@@ -57,7 +57,7 @@ M4 ga qoldirilgan farqlar: sepki va tuman, labning yirtiq ko'pikli cheti, hajmli
 
 GDD dan farqlar: keyingi to'lqinga o'tish (transfer) va cutback hali yo'q (taxta triklari M5 da qo'shildi). To'lqin uzaytirildi: `peakSpacing` 1600; bitta to'lqin 35–46 soniya davom etadi. CPU/GPU farqi shu sababli 0.94 cm (talab: 2 cm).
 
-**M4 — kod va testlar tayyor, ko'rinishni foydalanuvchi baholaydi (2026-12-22).** Taqqoslash: [`reference/compare_m4.jpg`](reference/compare_m4.jpg)
+**M4 — kod va testlar tayyor, ko'rinishni foydalanuvchi baholaydi (2026-12-22).**
 
 | "7 sehr" bandi | Holat |
 |---|---|

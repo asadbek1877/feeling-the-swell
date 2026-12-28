@@ -2,7 +2,7 @@
 
 Belgilar: ✅ ko'rinadi, 🔶 xulosa, ❓ noma'lum. Vaqt aniqligi: 1, 4, 6, 8-sakrashlar ±0.1 s (0.1 s qadamda ko'rilgan), qolganlari ±0.5 s. Trik nomlari — bizning talqinimiz.
 
-Kadrlar: [`reference/`](reference/) papkasidagi `sheet00–09.jpg` (0.5 s qadam) va `dense_a–d.jpg` (0.1 s qadam).
+Kadrlar (boshqa o'yinniki, shuning uchun repozitoriyga kiritilmagan): `sheet00–09.jpg` (0.5 s qadam) va `dense_a–d.jpg` (0.1 s qadam).
 
 ## 1. Gameplay segmentlari
 
