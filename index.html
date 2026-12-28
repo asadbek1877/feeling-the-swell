@@ -1,43 +1,11 @@
 <!doctype html>
-<html lang="uz">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Ko'k Devor</title>
-    <link rel="icon" href="data:," />
-    <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #0a3346; font-family: system-ui, sans-serif; }
-      canvas { display: block; }
-      #stats { position: fixed; left: 12px; top: 12px; color: #fff; font-size: 12px; background: #0008; border-radius: 6px; padding: 8px; pointer-events: none; }
-      #stats canvas { margin-top: 6px; }
-      [hidden] { display: none !important; }
-      kbd { display: inline-block; min-width: 1.2em; padding: 2px 8px; border-radius: 6px; background: #fff; color: #0a3346; font: 600 0.9em system-ui, sans-serif; text-align: center; }
-      #fade { position: fixed; inset: 0; background: #e8f4f6; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
-      #speed, #score, #trick, #hint { position: fixed; color: #fff; text-shadow: 0 1px 6px #0009; pointer-events: none; }
-      #speed { right: 24px; bottom: 20px; font-size: 24px; font-weight: 600; }
-      #score { right: 24px; top: 18px; text-align: right; font-size: 34px; font-variant-numeric: tabular-nums; }
-      #score b, #score i { display: block; font-style: normal; }
-      #score i { font-size: 24px; font-weight: 700; color: #ffd166; min-height: 1.2em; }
-      #score u { display: block; height: 4px; margin-left: auto; border-radius: 2px; background: #ffd166; }
-      #trick { left: 0; right: 0; top: 17%; text-align: center; opacity: 0; transition: opacity 0.25s; animation: pop 0.22s ease-out; }
-      #trick b { display: block; font-size: clamp(30px, 5vw, 58px); line-height: 1.1; }
-      #trick span { font-size: 21px; font-weight: 600; }
-      #trick.perfect span { color: #8ff0a4; }
-      #trick.barrel span { color: #7fe3ff; }
-      #trick.sketchy span, #trick.fall b { color: #ffb199; }
-      @keyframes pop { from { transform: scale(0.8); } }
-      #hint { left: 0; right: 0; bottom: 70px; text-align: center; font-size: 19px; transition: opacity 0.3s; }
-      #title { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 20px; color: #fff; text-align: center; background: linear-gradient(#04283ab0, #04283a90); }
-      #title h1 { margin: 0; font-size: clamp(44px, 9vw, 104px); line-height: 1; }
-      #title h2 { margin: 0 0 6px; font-size: 18px; color: #ffd166; }
-      #title .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px 56px; text-align: left; font-size: 17px; }
-      #title .keys div { display: flex; gap: 12px; align-items: baseline; margin: 9px 0; }
-      #title .keys kbd { min-width: 48px; }
-      #title p { margin: 0; }
-      #title .go { font-size: 22px; font-weight: 600; }
-      #title .more { font-size: 15px; opacity: 0.85; }
-      @media (prefers-reduced-motion: reduce) { #trick { animation: none; } }
-    </style>
+    <title>Overcrest</title>
+    <meta name="claude:search" content="Overcrest is a fast 3D surfing game for the browser. Race over an open sea of big waves, fly off their crests, land flips, spins and board tricks, ride barrels and keep the combo alive. Day turns to sunset, a moonlit night with glowing water, and storms. Music follows the action. Played with a keyboard or a gamepad, in English or Russian." />
+    <link rel="icon" type="image/png" href="./icon.png" />
   </head>
   <body>
     <script type="module" src="/src/main.ts"></script>

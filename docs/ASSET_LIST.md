@@ -4,6 +4,8 @@
 
 **Ustuvorlik:** P0 — M1–M3 uchun shart, P1 — to'liq o'yin, P2 — sayqal.
 
+> **Holat (2026-12-22):** ro'yxatdagi sörfer, taxta, tog', orol, palma, daraxt, buta, qoya, qush, suv, ko'pik, bulut, ovoz va musiqa tayyor. Qaysi fayl qayerdan olingani va litsenziyasi: [`CREDITS.md`](../CREDITS.md). Quyidagi jadvallar boshlang'ich reja sifatida qoldirilgan; animatsiya kodi endi `src/character/` da.
+
 ## 3D modellar
 
 | Asset | Manba | Byudjet | P |
@@ -61,4 +63,4 @@ M5 da zaxira yechim tanlandi va bajarildi: tayyor kliplar o'rniga kalit pozalar 
 
 ## UI
 
-Logo, HUD ikonkalari, tugma ikonkalari (klaviatura/gamepad), spot kartalari, o'zbek/rus/ingliz belgilarini qo'llaydigan ochiq litsenziyali shrift.
+Logo, HUD ikonkalari, tugma ikonkalari (klaviatura/gamepad), spot kartalari, rus va ingliz belgilarini qo'llaydigan ochiq litsenziyali shrift (tanlangan: Sofia Sans, OFL 1.1).

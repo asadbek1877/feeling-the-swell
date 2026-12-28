@@ -1,6 +1,6 @@
 # GAME DESIGN DOCUMENT
 
-**Ishchi nom:** *Ko'k Devor* (vaqtincha, original).
+**Nom:** *Overcrest* — "cho'qqi ustidan": o'yinning asosiy harakati. Boshqa variantlar: Crestfire, Swellrush, Tidebolt.
 **Janr:** uchinchi shaxs arcade sörfing, trik va flow.
 **Platforma:** desktop browser → Unreal Engine 5 (Windows).
 
@@ -24,44 +24,52 @@ O'yinchi har 5 soniyada bir marta ulkan devordan osmonga otilib chiqadi. Boshlas
 
 | Harakat | Klaviatura | Gamepad |
 |---|---|---|
-| Egilish / burilish | A D | Chap stik X |
-| Tezlanish / sekinlash (vazn) | W S | Chap stik Y |
-| Pump va uchish "pop"i | Space (bosib turib qo'yib yuborish) | A |
-| Havoda aylanish | A D / W S | Chap stik |
-| Grab (Indy; W — Nose, S — Tail, A/D — Method) | Space (havoda) | A |
-| Board spin | K | Y |
-| Board hold (signature) | L (bosib turish) | B |
-| Kamera | Sichqoncha | O'ng stik |
-| Pauza / tez qayta boshlash | Esc / R | Start / Select |
+| Harakat; to'lqinda devorga (tepaga) va pastga | W A S D | Chap stik |
+| Tezroq | Shift | RT |
+| Sakrash | Space | A |
+| Sho'ng'ish; to'lqin devorida cho'kkalash | C (bosib turish) | B |
+| Havoda aylanish, salto | A D, W S | Chap stik |
+| Grab (Indy; W — Nose, S — Tail, A/D — Method) | E | X |
+| Board spin / board hold | Q (bosish / ushlab turish) | Y |
+| Kikflip / shove-it | Q + W yoki S / Q + A yoki D | Y + stik |
+| Pauza / to'lqinlar oldiga qaytish / ovoz | Esc / R / M | Menu / View / — |
 
-Tugmalar qayta sozlanadi.
+Oyoqqa turish va yiqilgandan keyin taxtaga chiqish avtomatik. Kamera bitta va avtomatik: ko'rinish almashtirish va masofani o'zgartirish yo'q.
 
 ## 4. Mexanikalar
 
 ### 4.1 Yurish
-- Tezlik yuzadan tushishda ortadi, ko'tarilishda kamayadi. Maqsad oralig'i 12–25 m/s.
+- Tezlik yuzadan tushishda ortadi, ko'tarilishda kamayadi. Ochiq suvda ~16.5 m/s, `Shift` bilan ~22 m/s, to'lqin devorida 30 m/s dan ortiq.
 - Egilish burilish radiusini kamaytiradi, lekin ortiq egilish tezlikni yeydi.
-- **Pump:** pastki nuqtada bosib, ko'tarilishda qo'yib yuborish tezlik beradi.
-- **Power zone:** labga va barrelga yaqin joy kuchliroq, xavfliroq.
+- **Shift:** tezroq yuradi va tikroq ko'tariladi. Charchash va nafas yo'q.
+- **Barrel:** labga yaqin joyda `S` bosib to'lqin yopguncha kutiladi, tugmalar qo'yib yuborilsa sörfer ichkarida o'zi turadi (2–3 s), `W` chiqaradi.
+
+- **Hech qachon qotib turmaydi:** bo'sh turganda qo'lini suvga tekkizadi, sochini silkitadi, atrofga qaraydi, taxtada muvozanat o'ynaydi; `Shift` bilan pastga egilib, oyog'i va qo'li bilan taxtani haydaydi.
 
 ### 4.2 Uchish
-- Balandlik = labdagi vertikal tezlik + pop aniqligi. Maqsad: 1.8–2.0 s [REF].
-- **Transfer** — keyingi to'lqin oldiga; **air-to-face** — shu to'lqinga qaytish [REF].
+- `Space` istalgan joyda sakratadi. Balandlik = labdagi vertikal tezlik + sakrash; to'lqin cho'qqisidan eng uzun parvozlar ~3.4 s. «Прыжок» ko'nikmasi uni yanada uzaytiradi.
+- **Katta to'lqin tortadi:** gigant yaqinlashganda suv taxtani unga qarab sudraydi; ko'ndalang keladigan to'lqinlar tekis joyda ham tramplin beradi.
+- **Transfer** — to'lqin cho'qqisidan oshib, keyingi to'lqin oldiga (qo'shimcha ball); **air-to-face** — shu to'lqinga qaytish [REF].
 - Uchishda yumshoq yordam: qo'nish nuqtasi suvga yaroqli joyga tortiladi (sozlamada o'chiriladi).
 
 ### 4.3 Triklar
 
 | Trik | Asos | Baza ball |
 |---|---|---|
+| Uchish | [REF] | 50 + 60 har soniya |
+| Transfer | [REF] | 120 |
 | Spin 180/360/540/720 | [REF] aylanishlar | 100 har 180° |
 | Flip | [REF] 22.5, 54.0 s | 300 |
 | Grab (ushlab turish vaqti) | [REF] | 80/s |
 | Board spin | [REF] 38.7–39.5 s | 400 |
+| Kikflip / shove-it | [YANGI] | 350 / 250 |
+| Big Air (2.3 s dan uzoq uchish) | [YANGI] | 150 |
 | Board hold (signature) | [REF] 27.4–28.1 s | 600 |
 | Barrel ride | [YANGI], barrel [REF] | 150/s |
-| Cutback, floater | [YANGI] | 120 |
+| Carve / cutback / snap | [YANGI] | 60 / 90 / 120 |
+| To'lqinda yurish | [YANGI] | 1.2 har metr |
 
-**Ball** = (baza × aylanish + uslub) × kombo × qo'nish sifati. Kombo tekis suvda 3 s dan ko'p sust yurilsa tugaydi. Bir xil trik takrorlansa qiymati kamayadi.
+**Ball** = (baza × aylanish + uslub) × to'lqin bonusi × kombo × qo'nish sifati. To'lqin bonusi: 3 m gacha ×1, 11 m da ×2, eng ko'pi ×2.5. Kombo 9 s ichida yangi harakat bo'lmasa yoki yiqilganda tugaydi, eng ko'pi ×10. Bir xil trik takrorlansa qiymati kamayadi.
 
 ### 4.4 Qo'nish
 
@@ -77,26 +85,28 @@ Suv ostiga tushish → 1.5 s qisqa effekt → keyingi to'lqinga qaytish. Sessiya
 
 ## 5. Rejimlar [YANGI]
 
-- **Story** — boblar va missiyalar.
-- **Free Surf** — cheksiz, reference tajribasiga eng yaqin.
-- **Session** — 2 daqiqa, eng yuqori ball.
-- **Tutorial** — 5 qadam, har biri amalda bajariladi.
+- **Missions** — 12 ta, har biri 60–80 s, 1–3 yulduz. Bitta yulduz keyingisini ochadi. Maqsadlar: to'lqinlar soni, ball, havodagi vaqt, sinish chetida yurish, triklar, barrel, kombo, raqib. Har missiyaning o'z joyi, soati va ob-havosi bor va u nurga qarab boshlanadi.
+- **Raqib (Kai)** — o'yinchi bilan bir xil fizika va qoidada yuradi, yiqiladi ham. Uning triklari ballining bir qismigina hisoblanadi (`level`); har mag'lubiyatdan keyin bu ulush 12 % kamayadi, yutilgach tiklanadi.
+- **Free ride** — cheksiz, reference tajribasiga eng yaqin. Atrofda sakkizta sörfer (qizlar va yigitlar) birga yuradi, trik qiladi, katta harakatingizni ko'rsa qichqiradi. Sozlamada o'chiriladi.
+- **Keyinroq:** hikoya, 2–4 kishilik onlayn (server kerak).
 
 ## 6. Dunyo
 
-Bitta uzluksiz ko'rfaz; spotlar vaqt, to'lqin va kamera yo'nalishi bilan farqlanadi.
+Bitta uzluksiz ko'rfaz (6 × 6 km). Joylar orasida erkin eshib o'tiladi, chegara — tabiiy oqim va qirg'oq. Sonlar `data/spots.json` da.
 
-| Spot | To'lqin | Yorug'lik | Vazifasi |
-|---|---|---|---|
-| 1. Sokin ko'rfaz | 2–3 m, sekin | Ertalab | Tutorial |
-| 2. Yashil devorlar | 6–8 m, o'ng/chap | Past iliq quyosh | Reference sahnasi [REF] |
-| 3. Rif | 5–7 m, uzun barrel | Tushki, tiniq suv | Barrel |
-| 4. Bo'ron | 8–10 m, notekis | Kulrang, yomg'ir | Qiyinlik |
-| 5. Katta To'lqin | 12–15 m | Quyosh botishi | Final |
+| Spot | Turi | To'lqin |
+|---|---|---|
+| Oltin qum | qumli sohil | 1.3–2.4 m, yumshoq |
+| Yashil burchak | qumli sohil | 1.5–2.8 m |
+| Sharqiy burun | burun | 2.8–4.4 m, uzun yurish |
+| G'arbiy rif | rif | 3.4–5.6 m, barrel |
+| Bosh rif | rif | 5–8 m, uzun barrel [REF] |
+| Gigantlar | ochiq dengiz | 14–18.5 m |
+| Ochiq ko'rfaz, orollar orasi | sinmaydigan mavj | 0.9–3.6 m, turli yo'nalish |
 
 ## 7. Hikoya va personajlar [YANGI]
 
-**Asosiy g'oya:** Sörfer bolaligida bobosi bilan ko'rgan, har necha yilda bir keladigan ulkan to'lqin — "Ko'k Devor" — yana yaqinlashmoqda. Orolga qaytib, unga tayyorlanadi.
+**Asosiy g'oya:** Sörfer bolaligida bobosi bilan ko'rgan, har necha yilda bir keladigan ulkan to'lqin yana yaqinlashmoqda. Orolga qaytib, unga tayyorlanadi.
 
 | Personaj | Vazifa |
 |---|---|
@@ -105,7 +115,7 @@ Bitta uzluksiz ko'rfaz; spotlar vaqt, to'lqin va kamera yo'nalishi bilan farqlan
 | Raqib | Session rekordlari, keyin ittifoqchi |
 | Taxta ustasi | Taxta ochish va sozlash |
 
-**Boblar:** 1. Qaytish → 2. Devorlar → 3. Rif → 4. Bo'ron → 5. Ko'k Devor. Har bobda 3 ta missiya, jami 15.
+**Boblar:** 1. Qaytish → 2. Devorlar → 3. Rif → 4. Bo'ron → 5. Katta To'lqin. Har bobda 3 ta missiya, jami 15.
 
 **Cinematic intro (~40 s):** tong, orol panoramasi → suv ostidan ko'tarilgan taxta → to'lqin cho'qqisi → kamera sörfer orqasiga silliq o'tadi va boshqaruv o'yinchiga beriladi (kesimsiz).
 
@@ -113,22 +123,37 @@ Bitta uzluksiz ko'rfaz; spotlar vaqt, to'lqin va kamera yo'nalishi bilan farqlan
 
 ## 8. Progressiya va inventar
 
-- **Inventar = kvadrat (taxtalar to'plami):** 6 ta taxta; tezlik, burilish, barqarorlik ko'rsatkichlari.
-- Missiya yulduzlari yangi taxta va triklarni ochadi. Pullik mexanika yo'q.
-- **Save:** har sessiya oxirida avtomatik, 3 slot, eksport/import.
+- **Tanga:** har yangi yulduz uchun 60–300, takror bajarilsa beshdan biri, har 1000 ball uchun 1. Haqiqiy pul yo'q.
+- **Do'kon:** bosish faqat tanlaydi va ko'rsatadi; pul yonidagi «Купить» yoki «Улучшить» tugmasi bosilgandagina yechiladi.
+  - *Ko'rinish:* 6 ta taxta, 6 ta shorti; o'yinga ta'sir qilmaydi.
+  - *Sörferning o'zi:* tezlik, muvozanat, sakrash, chaqqonlik; har biri 5 daraja (`data/shop.json`, `skills`). Har daraja `data/player.json` qiymatlarini foizga oshiradi.
+- **Chet (edge):** sinayotgan joyga taxta uzunligicha yaqin yurilsa, vaqt sayin ball o'sadi; yiqilsa kuyadi.
 
 ## 9. Doira qarori: piyoda yurish
 
 Topshiriqdagi yurish, yugurish, sakrash, xonalar va mebel reference'da yo'q. **Tavsiya:** birinchi versiyada piyoda hub qilinmaydi; spot tanlash — kinematik 3D menyu. Sabab: piyoda hub alohida kontroller, interyerlar va NPC AI talab qiladi, reference tuyg'usiga esa hissa qo'shmaydi. Kerak bo'lsa, asosiy o'yin tayyor bo'lgach qo'shiladi.
 
+**Dengiz o'rtasi.** Qirg'oqdan uzoqda vaqti-vaqti bilan chapdan yoki o'ngdan yon to'lqin keladi va o'yinchini nishonga oladi: ustidan sakrash, tagidan sho'ng'ish yoki unga minish mumkin, qarab turgan suv ostida qoladi. Strelka uning tomonini ko'rsatadi, ovozi ham o'sha tomondan keladi.
+
+**Qoya bog'lari.** 11 joyda arka, darvoza va ustunlar turibdi. Arka ostidan yoki qoya yonidan yaqin o'tish ball beradi, urilish yiqitadi.
+
+**Barrelga yo'l.** To'lqin yopila boshlaganda «lazeyka» belgisi qayerdan kirishni ko'rsatadi. Ichkarida sörfer cho'kkalaydi va qo'lini suv devoriga tiqib boradi.
+
 ## 10. UI/UX
 
-- **HUD:** kombo va ball (faqat trik vaqtida), vazifa (kichik), tezlik chizig'i. To'liq o'chirish mumkin.
-- **Ekranlar:** Title → Main menu → Spot tanlash → Kvadrat → Sessiya → Natija; Pause; Settings (grafika, ovoz, boshqaruv, qulaylik).
+- **HUD:** ball va kombo; trik nomi; katta to'lqin strelkasi (balandligi va ball bonusi); pastda hozir ishlaydigan tugmalar (bosilgani yonadi, bir necha marta ishlatilgach yo'qoladi); vaziyatga mos bitta maslahat; barrelda va havoda qisqa holat. Tezlik, kompas, muvozanat va nafas ko'rsatkichi yo'q.
+- **Ekranlar:** Main menu (Missions, Free ride, Surf shop, Settings, Controls, til) → o'yin; missiya oxirida natija oynasi (Next mission, Try again, All missions); Pause (Resume, Restart, Settings, Controls, Main menu); Settings (grafika, ovoz, o'yin).
 - **Qulaylik:** kamera silkinishi, motion blur va linza tomchilarini o'chirish; subtitr; rang ko'rlik uchun ranglar.
-- **Tillar:** o'zbek, rus, ingliz (matnlar alohida fayllarda).
+- **Tillar:** faqat ingliz va rus (`src/i18n/strings.ts`). Tarjimasi yo'q matn kompilyatsiya bo'lmaydi.
+- **Saqlash:** sozlamalar, rekordlar va oxirgi o'yin brauzer xotirasida (`src/game/save.ts`).
 
 ## 11. Audio
+
+**Fazoviy ovoz.** Har tovushning dunyoda o'z joyi bor: to'lqin, chag'alay, boshqa sörfer va qoyadagi ko'pik qayerda bo'lsa, o'sha tomondan eshitiladi va kamera burilganda joyida qoladi. Quloqchin uchun HRTF; bu Dolby Atmos litsenziyasi emas, lekin vazifasi o'sha. Shamol tezlik bilan kuchayadi va shamolga qaragan quloqda balandroq. Barrel ichida dengiz, ovoz va musiqa birga g'or aks-sadosini oladi; qichqiriq, zarba va gigant to'lqin paytida musiqa pasayadi; olqish va qo'ng'iroqlar takt ustiga tushadi.
+
+**Sörferning ovozi** (`game/emotion.ts`): qo'rquv, quvonch, charchoq va larza hodisalardan ko'tariladi va o'zi so'nadi. Ulardan ovoz (qichqiriq, «no!», kulgi, hansirash, yo'tal, chuqur nafas), kamera titrashi va ekran chetidagi yurak urishi birga chiqadi. Bo'rondan chiqqanda titroq va chuqur nafas. Bir xil trik har safar qichqirtirmaydi: kattaroq bo'lishi yoki vaqt o'tishi kerak. Har ovozning bir necha yozuvi bor, ketma-ket takrorlanmaydi.
+
+Bo'ronda shamol, yomg'ir va chaqmoqdan keyin momaqaldiroq. Gigant to'lqin oldida past gumbur kuchayadi, musiqaning basi yig'iladi va qo'nishda qaytadi; og'ir zarbada musiqa bir lahza pasayadi.
 
 Qatlamlar: okean foni → taxta (tezlik va egilish) → sepki → to'lqin gumburi (masofa) → shamol (havoda) → zarba. Havoda suv qatlamlari low-pass orqali 200 ms da o'chadi [REF]. Musiqa kombo darajasiga qarab qatlam qo'shadi [YANGI].
 

@@ -1,11 +1,16 @@
 node_modules/
 dist/
+# the finished program, built by npm run app
+release/
 *.log
 .env*
 # reference video (47 MB) stays on disk only
 *.mp4
+# browser profiles of the windows opened on a chosen graphics card
+.play/
 test-results/
 playwright-report/
 # commercial music: local use only, not ours to redistribute
 *.mp3
+!public/audio/*.mp3
 public/audio/music.*

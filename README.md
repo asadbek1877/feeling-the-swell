@@ -1,31 +1,37 @@
-# Ko'k Devor
+# Overcrest
 
-Browser uchun 3D arcade sörfing o'yini. Holat: M5 (personaj va animatsiya). Hujjatlar: [`docs/`](docs/).
+Browser uchun ochiq dunyoli 3D sörfing o'yini: 6 × 6 km ko'rfaz, ketma-ket keladigan 1–18 m to'lqinlar, cho'qqidan cho'qqiga uchish, havodagi triklar, barrel, qoya darvozalari, atrofda 8 ta boshqa sörfer, 12 ta missiya, raqib Kai, tanga va do'kon, kun va tun, bo'ron. O'yin tili: ingliz va rus. Hujjatlar: [`docs/`](docs/), fayllar litsenziyasi: [`CREDITS.md`](CREDITS.md).
+
+**Windows'da ishga tushirish:** ish stolidagi **Overcrest** yorlig'i yoki [`release/Overcrest.exe`](release/Overcrest.exe). Hammasi shu bitta faylda: internet, Node va o'rnatish kerak emas, faqat Chrome yoki Edge bo'lsa bas. O'yin o'z oynasida, kuchli videokartada ochiladi. Kod o'zgargach `npm run app` faylni yangilaydi.
+
+| Tugma | Suvda va to'lqinda | Havoda |
+|---|---|---|
+| `W A S D` / strelkalar | Harakat. To'lqinda: devor tomonga bosilsa tepaga, teskarisiga pastga | `A` `D` aylanish, `W` `S` salto |
+| `Shift` | Tezroq | |
+| `Space` | Sakrash (yotganda: turib sakrash) | |
+| `C` | Bosib turish: sho'ng'ish; to'lqin devorida cho'kkalash | |
+| `E` | | Taxtani ushlash; yo'nalish tugmasi turini tanlaydi |
+| `Q` | | Bosish: taxtani aylantirish; `W`/`S` bilan kikflip, `A`/`D` bilan shove-it; ushlab turish: qo'lga olish |
+
+Sörfer tezlik olganda va to'lqin ko'targanda o'zi turadi, yiqilsa taxtaga o'zi chiqadi. `Esc` pauza, `R` to'lqinlar oldiga qaytish, `M` ovoz, `F1` sozlash paneli. Geympad ham ishlaydi. Kamera bitta va o'zi boshqariladi.
 
 | Buyruq | Vazifa |
 |---|---|
-| `npm install` | Paketlarni o'rnatish |
-| `npm run dev` | O'yin: http://localhost:5173 |
-| `npm test` | Unit testlar |
+| `npm install`, `npm run dev` | O'yin: http://localhost:5173 |
+| `npm test` | Unit testlar (o'yin qoidalari, rasmsiz) |
 | `npm run test:browser` | Brauzer va CPU/GPU parity testlari (Chrome kerak) |
 | `npm run lint`, `npm run build` | Tekshiruv va yig'ish |
-| `node tools/bench.mjs` | Kadr vaqtini o'lchash (dev server ishlab turganda) |
-| `node tools/live.mjs` | Bot o'ynayotganda haqiqiy FPS (dev server ishlab turganda) |
-| `node tools/bake/coast.mjs`, `node tools/bake/clouds.mjs` | Tog' va bulutlarni qayta hisoblash (`public/world/`) |
-| `node tools/bake/rider.mjs` | Sörfer tanasini qayta hisoblash (`public/world/rider.bin`) |
+| `npm run app` | Yig'ish va `release/Overcrest.exe` ni yasash (Windows'ning o'z C# kompilyatori bilan) |
+| `node tools/bench.mjs fast` yoki `slow` | Kadr narxi: kuchli yoki integratsiyalangan videokarta |
+| `node tools/live.mjs 20 fast` yoki `integrated` | Bot o'ynayotganda haqiqiy FPS |
+| `node tools/bake/*.mjs` | `public/` dagi fayllarni qayta yaratish: `world`, `clouds`, `character`, `nature`, `plants`, `audio`, `voices`, `surround`, `icon` |
 
-| Tugma | Suvda | Havoda |
-|---|---|---|
-| `D` / `→` | To'lqin tepasiga; labdan uchadi | O'ngga aylanish |
-| `A` / `←` | Pastga, tezlik yig'ish | Chapga aylanish |
-| `W` / `↑` | Oldinga | Oldinga salto |
-| `S` / `↓` | Orqaga, barrel ichiga | Orqaga salto |
-| `Space` | Bosib turib, tepada qo'yib yuborish: balandroq uchish | Taxtani ushlash (grab): o'zi — Indy, `W` bilan — Nose, `S` bilan — Tail, `A`/`D` bilan — Method |
-| `K` | — | Taxtani oyoq ostida aylantirish |
-| `L` | — | Bosib turish: taxtani qo'lda ushlash. Suvga tushishdan oldin qo'yib yuboring |
+**Grafika:** Settings → Graphics: videokarta («Powerful» o'yinni kuchli kartada yangi oynada ochadi), V-Sync (o'chiq: kadrlar cheklanmaydi; yoqiq: ekran chastotasida, chiziqsiz), to'liq ekran, boshqa sörferlar. **Ovoz:** Settings → Sound → «Listening on»: quloqchinda tovush boshning atrofidan, orqadan ham eshitiladi; kolonkada chap va o'ngga ajraladi.
 
-`R` qayta boshlash, `P` pauza, `M` ovoz, `H` yordam, `C` kamera, `F1` sozlash paneli. Gamepad: chap stik, `A` (Space), `Y` (K), `B` (L).
+Missiyalar `data/missions.json` da, do'kon `data/shop.json` da. Low Sun tahlili va reja: [`docs/LOW_SUN_STUDY.md`](docs/LOW_SUN_STUDY.md).
 
-**Musiqa.** `public/audio/music.m4a` Git'ga kirmaydi (tijoriy qo'shiq). Fayl bo'lmasa, o'yin musiqasiz ishlaydi. Boshqa ovozlar `src/audio/engine.ts` da sintez qilinadi.
+Musiqa: menyuda va avj paytida (kombo ×4, barrel, 8 m dan katta to'lqin) Island Swagger, suzib yurganda Surf Currents, to'lqinda Surfing the Wave. Asl fayllar `music/` da, o'yindagilari `public/audio/track-*.mp3`, taktlar vaqti `data/music.json` da, qoidalar `src/audio/soundtrack.ts` da.
 
-URL parametrlari: `?cam=chase|barrel|sunface|side|above|free&t=60&q=low|medium|high|ultra&paused=1&ui=0&bot=1&skip=8` (`bot` o'zi o'ynaydi, `skip` shuncha soniya oldinga o'tkazadi). Personajni yaqindan ko'rish: `?cam=rider&look=0.9&near=4` (`look` — burchak, `near` — metr)
+`nature`, `plants` va `character` uchun manba fayllar (Poly Haven, MakeHuman), `audio` uchun yozuvlar papkasi argument sifatida beriladi.
+
+URL parametrlari: `?q=low|medium|high|ultra`, `t=60` (vaqt), `sun=8` (quyosh balandligi), `hour=0.6` (kun vaqti 0–1: 0 tong, 0.33 tush, 0.62 shom, 0.8 tun), `storm=1` (bo'ron), `at=x,z` (joy), `spot=reef&since=3` (to'g'ridan-to'g'ri to'lqinda), `eye=x,y,z&to=x,y,z` (erkin kamera), `bot=1`, `crew=0` (boshqa sörferlarsiz), `who=3` (ulardan biriga qarash), `paused=1`, `ui=0`, `stats=1`, `skip=8`.

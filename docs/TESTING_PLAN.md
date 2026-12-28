@@ -1,23 +1,29 @@
 # TESTING PLAN
 
-## 1. Avtomatik testlar (har commit)
+## 1. Avtomatik testlar (`npm test`, ~10 s)
 
-| Soha | Tekshiruv |
+| Fayl | Tekshiruv |
 |---|---|
-| To'lqin | TS va GLSL natijasi farqi < 2 cm; NaN yo'q; profil uzluksiz |
-| Fizika | 30/60/144 FPS da bir xil input → bir xil traektoriya; energiya portlamaydi |
-| Yuza | Bot 10 daqiqa yuradi, suv ostiga tushmaydi |
-| Uchish | Etalon inputda 1.8–2.0 s |
-| Qo'nish | 12° / 30° / 50° chegaralari |
-| Ball | Kombo, takror jarimasi, chekka holatlar |
-| Save | Yozish/o'qish, eski versiya migratsiyasi, buzilgan fayl |
-| Ma'lumot | Barcha missiya, trik va tarjima kalitlari mavjud |
+| `ocean.test.ts` | Yuza uzluksiz, NaN yo'q, to'plamlar va seed takrorlanadi |
+| `player.test.ts` | Hamma yo'nalishda eshish, `Shift`, o'zi turishi va o'tirishi, sakrash, sho'ng'ish, chegaralar, qoyalar (yiqilganda ham), taxtaga chiqish |
+| `ride.test.ts` | To'lqin ustida yurish, uchish, to'lqindan to'lqinga o'tish, yiqilish; sörfer hech qachon kadrdan chiqmaydi |
+| `character.test.ts` | Bo'g'imlar sakramaydi, suyak uzunligi o'zgarmaydi |
+| `rules.test.ts` | Ball, kombo, takror jarimasi, to'lqin kelish vaqti, sifatni avtomatik tanlash |
+| `texts.test.ts` | Ikki tilda matnlar to'liq; boshlash joyi har doim topiladi |
+| `soundtrack.test.ts` | Vaziyatga mos trek, avj cheksiz davom etmasligi, taktlar tartibi |
+| `loop.test.ts` | Qat'iy qadam har xil FPS da bir xil |
+| `soak.test.ts` | Bot 6 ta surf joyining har birida 3 daqiqa: to'lqin tutadi, hech qayerda tiqilib qolmaydi |
 
-Testlar bir-biridan mustaqil guruhlarga bo'linadi va parallel ishlaydi. Uzoq soak test alohida ishga tushiriladi.
+| `career.test.ts` | Har missiyani bot yutadi, birinchisidan boshqasini hech narsa qilmasdan yutib bo'lmaydi; raqib, tanga, do'kon, ko'nikmalar |
+| `emotion.test.ts` | Yiqilganda qichqiradi, bo'rondan keyin titraydi va tinchlanadi, tinmay gapirmaydi |
+| `company.test.ts` | Boshqa sörferlar: yaqinda yuradi, turib qolmaydi, trik qiladi, urilmaydi; yon to'lqinlar ikki tomondan kelib o'yinchiga yetadi, qirg'oqda bezovta qilmaydi; arkalar ochiq |
+| `space.test.ts` | Tovush chapdami, o'ngdami; bosh burilganda ham |
+| `quality.test.ts`, `pacer.test.ts` | Avtomatik sifat 200 yoki 60 FPS ni saqlaydi; kadr vaqti tekis va yo'qolmaydi |
+| `climate.test.ts` | Kun uzunligi, past quyosh vaqti, quyosh va oy sakramasligi |
 
-## 2. Brauzer testlari (har milestone)
+## 2. Brauzer testlari (`npx playwright test`)
 
-Yuklanish → menyu → sessiya → natija → qayta yuklash; pauza va tab almashtirish; oynani o'lchamini o'zgartirish; gamepad ulash/uzish; konsolda xato yo'qligi. Brauzerlar: Chrome, Edge, Firefox; Safari — imkon bo'lsa.
+Chrome'da haqiqiy klaviatura bilan: GPU va CPU suvi farqi < 2 cm; menyu → harakat → sho'ng'ish → pauza → Restart → bosh menyu; til va sozlamalar qayta yuklashdan keyin saqlanadi, sahifalar 1280 × 720 ga sig'adi; to'lqinda uchish, taxtani aylantirish, qo'nish, ball va Restart; missiya, natija oynasi, tanga, do'kon (bosish sotib olmaydi, tugma oladi); Kai bilan poyga; sozlamalar qatorlari «Назад» tugmasini yopmaydi; ovoz bor va buzilmaydi; menyudan o'yinga o'tganda trek takt ustida almashadi; to'rtala grafika preseti xatosiz chizadi. Qo'lda tekshirilmagan: Edge, Firefox, Safari va gamepad.
 
 ## 3. Vizual taqqoslash
 
@@ -27,7 +33,8 @@ Bir xil burchakdan reference kadri va o'yin skrinshoti yonma-yon: **1.0, 17.0, 2
 
 | Profil | Uskuna | Maqsad |
 |---|---|---|
-| High, 1080p | RTX 3060 Laptop | O'rtacha 60 FPS, 1% low ≥ 50 |
+| High, 1080p, V-Sync'siz | RTX 3060 Laptop | O'rtacha ≥ 200 FPS, p99 ≤ 12 ms |
+| Ultra, 1080p | RTX 3060 Laptop | V-Sync'siz ~200 FPS, V-Sync bilan 144 |
 | Low, 720–900p | Intel UHD | ≥ 30 FPS, imkon qadar 60 |
 
 - 60 soniyalik takrorlanuvchi bot yurishi, bir xil seed.
@@ -41,7 +48,7 @@ Bir xil burchakdan reference kadri va o'yin skrinshoti yonma-yon: **1.0, 17.0, 2
 **Animatsiya:** oyoq taxtadan sirpanmaydi; trikdan keyin taxta joyiga qaytadi.
 **Audio:** loop choklari eshitilmaydi; clipping yo'q; havoga o'tish silliq.
 **Yorug'lik:** soya titramaydi; ko'pik takrorlanishi ko'zga tashlanmaydi.
-**UI:** barcha ekranlar faqat klaviatura va faqat gamepad bilan boshqariladi; uch tilda matn sig'adi.
+**UI:** barcha ekranlar faqat klaviatura va faqat gamepad bilan boshqariladi; ikki tilda matn sig'adi.
 
 ## 6. Zavq testi (M3, M7, M10)
 

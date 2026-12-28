@@ -93,6 +93,47 @@ Yangi skinned sörfer (25 suyak), kalit pozalar + inersiya + IK, 4 xil grab, tax
 
 Qolgan farqlar: yuz mimikasi va barmoqlar harakati yo'q; suvdan qayta turish alohida animatsiya emas (taxtada yotgan holatdan sakrab turadi); cutback va transfer hali yo'q.
 
+**Katta yangilanish: ochiq dunyo va realizm — kod va testlar tayyor, tuyg'usini foydalanuvchi baholaydi (2026-12-22).** M6 to'liq, M7 ning HUD, menyu va sozlamalar qismi, M9 ning preset va profiling qismi shu ishga kirdi.
+
+| Soha | Oldin | Endi |
+|---|---|---|
+| Harakat | Bitta cheksiz to'lqin ustida | 6 × 6 km ko'rfaz, istalgan yo'nalishda eshish, suzish, sho'ng'ish |
+| To'lqinlar | Bitta shakl | 6 surf joyi va ochiq suv, 1–13 m, to'plamlar, turli yo'nalish va bosqichlar |
+| Sörfer | Protsedural tana | MakeHuman (CC0) tanasi, soch, teri, short; suzish va sho'ng'ish pozalari |
+| Dunyo | Takrorlanuvchi tog' | Eroziyali orol, orolchalar, 2700 skaner qoya, palma va o'rmon, chag'alaylar |
+| Yorug'lik | Bitta quyosh holati | Harakatlanuvchi quyosh, yangilanib turadigan bulutlar, tuman |
+| Ovoz | Sintez + bitta trek | CC0 yozuvlar, fazoviy zarbalar, holatga qarab aralashadigan 6 qatlamli original musiqa |
+| HUD | Ball va tezlik | Kompas (to'lqin va joylar), muvozanat, nafas, dengiz holati, maslahatlar |
+
+**Ikkinchi yangilanish: o'yin jarayoni, tasvir va interfeys (2026-12-22).** Kod va testlar tayyor, tuyg'usini foydalanuvchi baholaydi.
+
+| Soha | Oldin | Endi |
+|---|---|---|
+| Harakat | Turish, pump va nafas qo'lda | O'zi turadi, bitta tugma bilan sakraydi, `Shift` tezlatadi, nafas yo'q |
+| To'lqinlar | 6 joy, uzoq kutish | 20 joy, markazda ko'proq; ketma-ket, 1–14 m balandlikda; xarita o'lchami o'zgarmagan |
+| Ko'pik | Devorda oq chiziqlar, keskin chekkalar | O'rtacha 2 baravar kam, dog'-dog' bo'lib so'nadi |
+| Kamera | Bir nechta ko'rinish, g'ildirak | Bitta avtomatik kamera |
+| Interfeys | O'zbekcha sarlavha, kompas, nafas | Bosh menyu, pauza, sozlamalar, saqlash; ingliz va rus |
+| Unumdorlik (jonli) | 114 / 57 FPS | 144 / 64–66 FPS (RTX 3060 / Intel UHD) |
+
+**Uchinchi yangilanish: tezlik, adrenalin va uzluksiz sörfing (2026-12-23).** Kod va testlar tayyor, tuyg'usini foydalanuvchi baholaydi.
+
+| Soha | Oldin | Endi |
+|---|---|---|
+| To'lqinlar | Markazda 350 m ichida o'rtacha 1.7 qator (> 3 m) | 3.2–3.3 qator; bo'sh payt 13–18 % dan 1–2 % ga tushdi; gigantlar 18.5 m gacha; xarita o'lchami o'zgarmagan |
+| Ritm | Uzoq suzish | O'rtacha har 3.4–3.8 s da sakrash, 2.1–2.2 s havoda |
+| Triklar | Spin, salto, grab, board spin, board hold | + kikflip, shove-it, Big Air; katta to'lqinda ball bonusi |
+| Barrel | Deyarli o'tib bo'lmasdi | Lab yonidan kirilsa 5 tadan 5 tasida chiqiladi, 2–3 s ichkarida |
+| Vaqt va ob-havo | Bitta kunduz | 12 daqiqalik kun: tong, kunduz, shom, oydin tun, bioluminessensiya; bo'ron, yomg'ir, chaqmoq |
+| Interfeys | km/h, bitta maslahat | Tezlik raqami yo'q; vaziyatga mos tugmalar, katta to'lqin strelkasi |
+| Nom | Eski nom | Overcrest |
+
+**To'rtinchi yangilanish: Low Sun darajasi (2026-12-24).** Tahlil va reja: `LOW_SUN_STUDY.md`. Temporal upscaling, ko'z moslashuvi, yaqin kamera, past quyosh va oy kompozitsiyasi, 28 daqiqalik kun, 12 missiya, raqib, tanga, do'kon.
+
+**Beshinchi yangilanish (2026-12-24).** Aniq personaj (portret qatlami), kechikuvchi jonli kamera, kuchli va ko'ndalang to'lqinlar, uzoq parvoz, linzadagi suv, odam ovozi va hissiyot, do'konda tasdiqlash va ko'nikmalar, videokarta tanlovi, suvdagi chaqnoq quyosh aksi, yaxshiroq past grafika. Keyinga qoldirildi: yangi musiqa.
+
+Hali yo'q: hikoya, onlayn o'yin, sörferning yuz mimikasi.
+
 ## Birinchi uch bosqich tafsiloti
 
 ### M0

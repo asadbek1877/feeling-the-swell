@@ -1,4 +1,4 @@
-import type { Vec3 } from '../ocean/waveField';
+import type { Vec3 } from '../ocean/oceanSimulation';
 
 export const v3 = (x = 0, y = 0, z = 0): Vec3 => ({ x, y, z });
 export const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;

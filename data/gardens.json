@@ -1,0 +1,13 @@
+[
+  { "id": "window", "x": 150, "z": -300, "angle": 6, "kind": "arch", "size": 20 },
+  { "id": "teeth", "x": -600, "z": -640, "angle": -10, "kind": "forest", "size": 15 },
+  { "id": "gates", "x": 720, "z": -90, "angle": 14, "kind": "gates", "size": 14 },
+  { "id": "sisters", "x": -690, "z": -10, "angle": -16, "kind": "gates", "size": 13 },
+  { "id": "cathedral", "x": 60, "z": -960, "angle": 0, "kind": "temple", "size": 24 },
+  { "id": "needles", "x": 830, "z": -960, "angle": 12, "kind": "forest", "size": 18 },
+  { "id": "porch", "x": -980, "z": -1080, "angle": -20, "kind": "arch", "size": 22 },
+  { "id": "ruins", "x": 40, "z": -1560, "angle": 4, "kind": "forest", "size": 19 },
+  { "id": "door", "x": 1010, "z": -1330, "angle": 16, "kind": "arch", "size": 24 },
+  { "id": "steps", "x": -1180, "z": 260, "angle": 10, "kind": "gates", "size": 12 },
+  { "id": "far", "x": -900, "z": -1560, "angle": -8, "kind": "temple", "size": 22 }
+]

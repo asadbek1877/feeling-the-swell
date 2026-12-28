@@ -1,0 +1,14 @@
+[
+  { "id": "first", "goal": "waves", "need": [2, 3, 5], "seconds": 80, "coins": 60, "spot": "reef", "hour": 0.1 },
+  { "id": "warm", "goal": "points", "need": [4000, 12000, 30000], "seconds": 70, "coins": 70, "spot": "heart", "hour": 0.2 },
+  { "id": "fly", "goal": "air", "need": [1.8, 2.7, 3.3], "seconds": 60, "coins": 80, "spot": "reef", "hour": 0.54 },
+  { "id": "kai1", "goal": "rival", "need": [1, 1.4, 2], "seconds": 70, "coins": 120, "spot": "ridge", "hour": 0.605, "level": 0.08 },
+  { "id": "edge", "goal": "edge", "need": [2, 5, 10], "seconds": 70, "coins": 90, "spot": "heart", "hour": 0.075 },
+  { "id": "tricks", "goal": "tricks", "need": [3, 6, 10], "seconds": 75, "coins": 100, "spot": "reef", "hour": 0.3 },
+  { "id": "tube", "goal": "barrel", "need": [1.5, 4, 8], "seconds": 80, "coins": 120, "spot": "reef", "hour": 0.57 },
+  { "id": "kai2", "goal": "rival", "need": [1, 1.4, 2], "seconds": 75, "coins": 180, "spot": "heart", "hour": 0.62, "level": 0.2 },
+  { "id": "chain", "goal": "combo", "need": [4, 7, 10], "seconds": 75, "coins": 140, "spot": "ridge", "hour": 0.15 },
+  { "id": "night", "goal": "points", "need": [12000, 30000, 60000], "seconds": 80, "coins": 160, "spot": "heart", "hour": 0.8 },
+  { "id": "storm", "goal": "points", "need": [15000, 40000, 80000], "seconds": 80, "coins": 200, "spot": "outer", "hour": 0.3, "storm": 1 },
+  { "id": "kai3", "goal": "rival", "need": [1, 1.4, 2], "seconds": 80, "coins": 300, "spot": "outer", "hour": 0.625, "level": 0.45 }
+]

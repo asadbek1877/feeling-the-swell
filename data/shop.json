@@ -1,0 +1,24 @@
+{
+  "boards": [
+    { "id": "classic", "price": 0, "pattern": 0, "colours": ["#ce4b2b", "#136f7c", "#ece8df"] },
+    { "id": "sunset", "price": 250, "pattern": 1, "colours": ["#f0692a", "#7a1f5c", "#ffd9a0"] },
+    { "id": "lagoon", "price": 400, "pattern": 2, "colours": ["#f4f1e6", "#0d8a8f", "#0b3f63"] },
+    { "id": "racer", "price": 650, "pattern": 3, "colours": ["#f2b91d", "#14181d", "#f3f0e8"] },
+    { "id": "ember", "price": 1000, "pattern": 1, "colours": ["#e02a1c", "#0f1114", "#f2ece0"] },
+    { "id": "gold", "price": 1800, "pattern": 2, "colours": ["#f5d37a", "#a8741c", "#1a1712"] }
+  ],
+  "shorts": [
+    { "id": "navy", "price": 0, "colours": ["#1d3046", "#ce734e", "#ded4bc", "#308c93"] },
+    { "id": "coral", "price": 150, "colours": ["#b8412f", "#f4d9b0", "#f08a5d", "#5a1a1f"] },
+    { "id": "palm", "price": 250, "colours": ["#1f5a3c", "#e7d9a6", "#7fae4a", "#0f2f22"] },
+    { "id": "sand", "price": 350, "colours": ["#cdb68c", "#2f4a5a", "#f0e6cf", "#b5562f"] },
+    { "id": "violet", "price": 500, "colours": ["#40275f", "#f2a03d", "#e9d7f2", "#c23b6e"] },
+    { "id": "black", "price": 800, "colours": ["#131417", "#f2c230", "#f1eee6", "#f2c230"] }
+  ],
+  "skills": [
+    { "id": "speed", "prices": [150, 350, 700, 1200, 2000], "gains": { "glideSpeed": 0.045, "glideSprint": 0.045, "glidePush": 0.08, "paddleSpeed": 0.08, "sprintSpeed": 0.08, "trim": 0.06, "sprintTrim": 0.06, "swimSpeed": 0.12, "swimSprint": 0.12 } },
+    { "id": "balance", "prices": [150, 350, 700, 1200, 2000], "gains": { "balanceRegain": 0.2, "slamSoft": 0.06, "slamMax": 0.05, "cleanAngle": 0.06, "sketchyAngle": 0.05, "wipeoutTime": -0.06, "mountTime": -0.07 } },
+    { "id": "jump", "prices": [200, 450, 850, 1400, 2300], "gains": { "popSpeed": 0.045, "hopSpeed": 0.05, "launchMax": 0.045, "airDrift": 0.06 } },
+    { "id": "agility", "prices": [200, 450, 850, 1400, 2300], "gains": { "spinRate": 0.05, "flipRate": 0.05, "turnRate": 0.05, "glideTurn": 0.05, "glideCarve": 0.05, "kickTime": -0.04 } }
+  ]
+}
